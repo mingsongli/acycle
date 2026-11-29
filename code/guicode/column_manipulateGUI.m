@@ -39,7 +39,7 @@ function column_manipulateGUI(varargin)
         
     % Merge data and insert blank columns
     mergedData = [];
-    dataMan = [];
+    dataMan = dataCell{1}(:,2); % Match the default selected y and preview.
     for i = 1:n
         mergedData = [mergedData, dataCell{i}, nan(size(dataCell{i}, 1), 1)];  % Add a column of NaNs as blank
     end
@@ -225,10 +225,8 @@ end
                 dataMan1 = mergedData(:, colman1(j,1)) .* colman1(j,2);
                 dataMan = dataMan + dataMan1;
             end
-            % update right side table
-            
-            dataTable2.Data = [mergedData(:,1), dataMan];
         end
+        dataTable2.Data = [mergedData(:,1), dataMan];
         
         % Define the desired figure name
         figName = 'Acycle: Data Manipulate Plot';

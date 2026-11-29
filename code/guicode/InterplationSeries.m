@@ -57,16 +57,7 @@ end
         doLayout();
 
         function seedInitialPath()
-            here = pwd;
-            try
-                if exist('GETac_pwd','file') == 2
-                    GETac_pwd;
-                    if exist('ac_pwd','var')
-                        here = ac_pwd;
-                    end
-                end
-            catch
-            end
+            here = ac_working_directory('get',pwd);
             app.ERef.Value = here;
             app.ETwitter.Value = here;
         end
@@ -224,8 +215,11 @@ end
         end
 
         function moveToAcPwd()
-            if exist('CDac_pwd','file') == 2
-                CDac_pwd;
+            % The directory scripts assign variables and cannot execute
+            % inside these nested callback workspaces.
+            workDir = ac_working_directory('get',pwd);
+            if isfolder(workDir)
+                cd(workDir);
             end
         end
 

@@ -52,7 +52,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
         fileext = ''
 
         S
-        threshold double = 0
+        threshold double = 0.10
         w double = 30
         ws double = 1
         theiler_window double = 1
@@ -128,8 +128,8 @@ classdef RecPlotGUI < matlab.apps.AppBase
             app.EditSeries.Position = app.childPos(figRect, [0.145,0.77,0.50,0.095]);
             app.EditYLabel.Position = app.childPos(figRect, [0.67,0.77,0.13,0.095]);
 
-            app.LabelThreshold.Position = app.childPos(figRect, [0.05,0.58,0.10,0.07]);
-            app.EditThreshold.Position = app.childPos(figRect, [0.145,0.56,0.13,0.095]);
+            app.LabelThreshold.Position = app.childPos(figRect, [0.05,0.58,0.16,0.07]);
+            app.EditThreshold.Position = app.childPos(figRect, [0.215,0.56,0.11,0.095]);
 
             app.CheckShowSeries.Position = app.childPos(figRect, [0.105,0.40,0.17,0.12]);
             app.CheckShowDET.Position = app.childPos(figRect, [0.105,0.25,0.15,0.12]);
@@ -169,7 +169,8 @@ classdef RecPlotGUI < matlab.apps.AppBase
                 'FontSize', app.UIFontSize, 'BackgroundColor', app.EditEnabledColor, ...
                 'ValueChangedFcn', @(~,~)app.updateRecplot());
 
-            app.LabelThreshold = uilabel(app.UIFigure, 'Text', 'Threshold', ...
+            app.LabelThreshold = uilabel(app.UIFigure, 'Text', 'Recurrence rate', ...
+                'Tooltip','Enter a fraction (0.10) or percent (10) for a 10% recurrence rate.', ...
                 'FontSize', app.UIFontSize, 'BackgroundColor', app.UIBgColor);
             app.EditThreshold = uieditfield(app.UIFigure, 'text', ...
                 'FontSize', app.UIFontSize, 'HorizontalAlignment', 'center', ...
@@ -250,7 +251,6 @@ classdef RecPlotGUI < matlab.apps.AppBase
             if app.lang_choice > 0
                 app.LabelSeries.Text = app.getLang('main12', 'Series');
                 app.EditYLabel.Value = app.unit;
-                app.LabelThreshold.Text = app.getLang('main53', 'Threshold');
                 app.CheckShowSeries.Text = [app.getLang('main54', 'Show '), app.getLang('main12', 'Series')];
                 app.CheckShowDET.Text = [app.getLang('main54', 'Show '), 'DET'];
                 app.CheckFlipTime.Text = app.getLang('recPlot03', 'Flip time');
@@ -296,7 +296,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                 if w > wmax, w = wmax; end
             end
 
-            [~, app.S, app.threshold] = app.localBuildSAndThreshold(x, app.normFlag);
+            app.S = app.localDistanceMatrix(x, app.normFlag);
 
             app.w = w;
             app.ws = ws;
@@ -388,6 +388,8 @@ classdef RecPlotGUI < matlab.apps.AppBase
             data_s = app.current_data;
             [N, ncol] = size(data_s);
             S = app.S;
+            app.St = [];
+            app.DET = [];
 
             if ncol == 1
                 x = data_s;
@@ -433,15 +435,21 @@ classdef RecPlotGUI < matlab.apps.AppBase
             end
 
             threshold = str2double(app.EditThreshold.Value);
-            if isnan(threshold)
-                errordlg('Threshold should be a number');
+            if ~isfinite(threshold) || threshold <= 0 || threshold > 100
+                errordlg('Enter a recurrence rate in (0,1] as a fraction or (1,100] as a percentage.');
                 return
             end
-
-            [eps_plot, ~, threshold_plot_used] = app.localThresholdToEpsForPlot(threshold, app.method_use, S);
-            if threshold_plot_used ~= threshold
-                app.EditThreshold.Value = num2str(threshold_plot_used);
+            if N < 2 || any(~isfinite(t)) || any(~isfinite(x))
+                errordlg('Use a series with at least two finite samples.');
+                return
             end
+            if threshold > 1, threshold = threshold/100; end
+            % For scalar auto-recurrence, S is the same distance matrix as
+            % crp_core uses. Use its rank and inclusive comparator for the
+            % plot and export, while DET reapplies the same rule per window.
+            distances = sort(S(:));
+            iDistance = min(numel(distances),ceil(threshold*(numel(distances)+N)));
+            recurrenceMask = (S <= distances(iDistance));
 
             if showdet
                 if ncol == 1
@@ -453,7 +461,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                 end
 
                 w = str2double(app.EditWindowSize.Value);
-                if isnan(w)
+                if ~isfinite(w)
                     errordlg('Window size should be a number');
                     return
                 end
@@ -464,12 +472,8 @@ classdef RecPlotGUI < matlab.apps.AppBase
                     w = winN;
                     app.EditWindowSize.Value = num2str(w);
                 end
-                if ncol > 1
-                    w = round(N * w / winN);
-                end
-
                 ws = str2double(app.EditSlidingStep.Value);
-                if isnan(ws)
+                if ~isfinite(ws)
                     errordlg('Sliding step should be a number');
                     return
                 end
@@ -481,17 +485,20 @@ classdef RecPlotGUI < matlab.apps.AppBase
                     app.EditSlidingStep.Value = num2str(ws);
                 end
                 if ncol > 1
+                    w = round(N * w / winN);
                     ws = round(N * ws / winN);
                 end
+                w = min(N,max(1,round(w)));
+                ws = min(w,max(1,round(ws)));
 
                 theiler_window = str2double(app.EditTheiler.Value);
                 lmin = str2double(app.EditDiagMin.Value);
-                if isnan(theiler_window)
-                    errordlg('Theiler window should be a number');
+                if ~isfinite(theiler_window) || theiler_window < 0 || theiler_window ~= fix(theiler_window)
+                    errordlg('Theiler window should be a nonnegative integer.');
                     return
                 end
-                if isnan(lmin)
-                    errordlg('Minimal length of diagonal line structure should be a number');
+                if ~isfinite(lmin) || lmin < 1 || lmin ~= fix(lmin)
+                    errordlg('Minimum diagonal length should be a positive integer.');
                     return
                 end
 
@@ -502,7 +509,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                 end
 
                 [DETy, testi] = crp_pdist(x, w, ws, theiler_window, lmin, 0, threshold, app.method_use, app.normFlag, app.embed_m, app.embed_tau);
-                DETx = round(t(testi) + 1/2 * winN * w / N);
+                DETx = t(testi) + (t(testi+w-1)-t(testi))/2;
             else
                 hwarn = [];
             end
@@ -535,14 +542,19 @@ classdef RecPlotGUI < matlab.apps.AppBase
                     subplot('position', [0.15 0.75 0.7 0.11]);
                     plot(DETx, DETy, 'k', 'LineWidth', 2);
                     xlim([min(t), max(t)]);
-                    ylim([0.9*min(DETy), 1.1*max(DETy)]);
+                    detLimits = [0.9*min(DETy),1.1*max(DETy)];
+                    if all(isfinite(detLimits)) && diff(detLimits) > 0
+                        ylim(detLimits);
+                    else
+                        ylim([0 1]);
+                    end
                     ylabel('DET');
                     set(gca, 'xticklabel', {[]});
                     set(gca, 'XMinorTick', 'on', 'YMinorTick', 'on', 'TickDir', 'out');
                     set(gca, 'xdir', app.ternary(fliptime, 'reverse', 'normal'));
 
                     subplot('position', [0.15 0.05 0.7 0.7]);
-                    imagesc(t, t, S < eps_plot);
+                    imagesc(t, t, recurrenceMask);
                     axis square;
                     set(gca, 'XMinorTick', 'on', 'YMinorTick', 'on', 'TickDir', 'out');
                     colormap([1 1 1; 0 0 0]);
@@ -563,7 +575,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                     set(gca, 'ydir', app.ternary(flipseries, 'reverse', 'normal'));
 
                     subplot('position', [0.15 0.05 0.7 0.7]);
-                    imagesc(t, t, S < eps_plot);
+                    imagesc(t, t, recurrenceMask);
                     axis square;
                     set(gca, 'XMinorTick', 'on', 'YMinorTick', 'on', 'TickDir', 'out');
                     colormap([1 1 1; 0 0 0]);
@@ -585,7 +597,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                     set(gca, 'xdir', app.ternary(fliptime, 'reverse', 'normal'));
 
                     subplot('position', [0.15 0.05 0.7 0.7]);
-                    imagesc(t, t, S < eps_plot);
+                    imagesc(t, t, recurrenceMask);
                     axis square;
                     set(gca, 'XMinorTick', 'on', 'YMinorTick', 'on', 'TickDir', 'out');
                     colormap([1 1 1; 0 0 0]);
@@ -596,7 +608,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
                         set(gca, 'xdir', 'normal', 'ydir', 'normal');
                     end
                 else
-                    imagesc(t, t, S < eps_plot);
+                    imagesc(t, t, recurrenceMask);
                     axis square;
                     colormap([1 1 1; 0 0 0]);
                     set(gca, 'XMinorTick', 'on', 'YMinorTick', 'on', 'TickDir', 'out');
@@ -621,7 +633,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
             end
 
             St = S;
-            St(St >= eps_plot) = nan;
+            St(~recurrenceMask) = nan;
             app.St = St;
         end
 
@@ -645,7 +657,7 @@ classdef RecPlotGUI < matlab.apps.AppBase
             end
         end
 
-        function [x_use, S, threshold] = localBuildSAndThreshold(~, x, normFlag)
+        function S = localDistanceMatrix(~, x, normFlag)
             x_use = double(x(:));
             if nargin < 3 || isempty(normFlag), normFlag = 'nonorm'; end
             nf = lower(strtrim(string(normFlag)));
@@ -663,75 +675,6 @@ classdef RecPlotGUI < matlab.apps.AppBase
             for i = 1:N
                 S(:,i) = abs(x_use(i) - x_use);
             end
-            d = S(:);
-            d = d(isfinite(d));
-            if isempty(d)
-                threshold = 0.1;
-            else
-                threshold = median(d) - 0.5 * std(d);
-            end
-            dmin = min(d); dmax = max(d);
-            if ~isfinite(threshold), threshold = 0.1; end
-            threshold = max(dmin, min(dmax, threshold));
-        end
-
-        function [eps_plot, rr_plot, thr_used] = localThresholdToEpsForPlot(app, threshold, method_use, S)
-            thr_used = threshold;
-            if nargin < 3 || isempty(method_use), method_use = 'rr'; end
-            if nargin < 2 || isempty(threshold) || ~isfinite(threshold)
-                threshold = 0.10; thr_used = threshold;
-            end
-            method_use = lower(string(method_use));
-            rr_methods = ["rr","fa","in"];
-            d = app.localOffdiagDistvec(S);
-            if isempty(d)
-                eps_plot = 0; rr_plot = NaN; return
-            end
-            dmin = min(d); dmax = max(d);
-
-            if any(method_use == rr_methods)
-                if threshold <= 0
-                    rr = 0.10; thr_used = rr;
-                elseif threshold <= 1
-                    rr = threshold;
-                elseif threshold <= 100
-                    rr = threshold/100;
-                else
-                    rr = 1.0; thr_used = 100;
-                end
-                rr = max(0,min(1,rr));
-                rr_plot = rr;
-                eps_plot = app.localEpsFromRrForPlot(S, rr_plot);
-                eps_plot = max(dmin, min(dmax, eps_plot));
-            else
-                rr_plot = NaN;
-                eps_plot = double(threshold);
-                if eps_plot > dmax
-                    eps_plot = dmax; thr_used = eps_plot;
-                elseif eps_plot < dmin
-                    eps_plot = dmin; thr_used = eps_plot;
-                end
-            end
-        end
-
-        function d = localOffdiagDistvec(~, D)
-            n = size(D,1);
-            mask = triu(true(n), 1);
-            d = D(mask);
-            d = d(isfinite(d));
-            d = double(d(:));
-        end
-
-        function epsk = localEpsFromRrForPlot(app, D, rr)
-            d = app.localOffdiagDistvec(D);
-            if isempty(d)
-                epsk = 0;
-                return
-            end
-            rr = max(0,min(1,rr));
-            d = sort(d);
-            K = max(1, min(numel(d), round(rr * numel(d))));
-            epsk = d(K);
         end
     end
 

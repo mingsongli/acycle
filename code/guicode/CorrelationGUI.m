@@ -57,8 +57,8 @@ classdef CorrelationGUI < matlab.apps.AppBase
         serxmax double = 1
 
         idi double = 1
-        tiepoints1 = []
-        tiepoints2 = []
+        tiepoints1 = zeros(0,3)
+        tiepoints2 = zeros(0,3)
 
         RawDataFig
         CorrFig
@@ -257,8 +257,8 @@ classdef CorrelationGUI < matlab.apps.AppBase
             end
 
             app.idi = 1;
-            app.tiepoints1 = [];
-            app.tiepoints2 = [];
+            app.tiepoints1 = zeros(0,3);
+            app.tiepoints2 = zeros(0,3);
 
             app.UIFigure.Position = app.normalizedToPixelPosition([0.4,0.01,0.6,0.3]);
             app.applyLayout();
@@ -277,11 +277,17 @@ classdef CorrelationGUI < matlab.apps.AppBase
                     error('Cannot open file');
                 end
             end
+            if ~isnumeric(data) || ~isreal(data) || size(data,2) < 2
+                error('Acycle:Correlation:InvalidSeries','Use a numeric series with two columns.');
+            end
             data = sortrows(data);
             data = findduplicate(data);
             data(any(isinf(data),2),:) = [];
             if size(data,2) > 2
                 data = data(:,1:2);
+            end
+            if size(data,1) < 2 || any(~isfinite(data(:,1)))
+                error('Acycle:Correlation:InvalidSeries','Use at least two finite, distinct coordinates.');
             end
         end
 
@@ -310,16 +316,22 @@ classdef CorrelationGUI < matlab.apps.AppBase
             end
 
             fp = fullfile(path,file);
+            try
+                dat = app.loadTwoColData(fp);
+            catch ME
+                errordlg(ME.message,'Stratigraphic Correlation');
+                return
+            end
+            app.resetTiePoints();
             app.EditRefPath.Value = fp;
             app.plot_s{1} = fp;
             app.refPath = fp;
 
-            dat = app.loadTwoColData(fp);
             app.referenceData = dat;
             app.refxmin = min(dat(:,1));
             app.refxmax = max(dat(:,1));
-            app.EditRefMin.Value = num2str(app.refxmin);
-            app.EditRefMax.Value = num2str(app.refxmax);
+            app.EditRefMin.Value = num2str(app.refxmin,17);
+            app.EditRefMax.Value = num2str(app.refxmax,17);
             app.plotRawData();
         end
 
@@ -340,16 +352,22 @@ classdef CorrelationGUI < matlab.apps.AppBase
             end
 
             fp = fullfile(path,file);
+            try
+                dat = app.loadTwoColData(fp);
+            catch ME
+                errordlg(ME.message,'Stratigraphic Correlation');
+                return
+            end
+            app.resetTiePoints();
             app.EditTargetPath.Value = fp;
             app.plot_s{2} = fp;
             app.serPath = fp;
 
-            dat = app.loadTwoColData(fp);
             app.seriesData = dat;
             app.serxmin = min(dat(:,1));
             app.serxmax = max(dat(:,1));
-            app.EditSerMin.Value = num2str(app.serxmin);
-            app.EditSerMax.Value = num2str(app.serxmax);
+            app.EditSerMin.Value = num2str(app.serxmin,17);
+            app.EditSerMax.Value = num2str(app.serxmax,17);
             app.plotRawData();
         end
 
@@ -491,8 +509,8 @@ classdef CorrelationGUI < matlab.apps.AppBase
             refxmax = str2double(app.EditRefMax.Value);
             serxmin = str2double(app.EditSerMin.Value);
             serxmax = str2double(app.EditSerMax.Value);
-            rawref = rawref(rawref(:,1)>refxmin & rawref(:,1)<refxmax,:);
-            rawser = rawser(rawser(:,1)>serxmin & rawser(:,1)<serxmax,:);
+            rawref = rawref(rawref(:,1)>=refxmin & rawref(:,1)<=refxmax,:);
+            rawser = rawser(rawser(:,1)>=serxmin & rawser(:,1)<=serxmax,:);
         end
 
         function onOK(app)
@@ -515,8 +533,8 @@ classdef CorrelationGUI < matlab.apps.AppBase
 
             if isempty(app.tiepoints1)
                 app.idi = 1;
-                app.tiepoints1 = [];
-                app.tiepoints2 = [];
+                app.tiepoints1 = zeros(0,3);
+                app.tiepoints2 = zeros(0,3);
             end
 
             app.IsPicking = true;
@@ -530,15 +548,22 @@ classdef CorrelationGUI < matlab.apps.AppBase
             ttlSer = app.getLang('c79','Series');
             refxmin = str2double(app.EditRefMin.Value);
             refxmax = str2double(app.EditRefMax.Value);
+            serxmin = str2double(app.EditSerMin.Value);
+            serxmax = str2double(app.EditSerMax.Value);
             shiftv = 0.005;
 
             con = 1;
+            pickError = '';
             while con == 1
                 figure(app.CorrFig);
                 subplot(3,1,1);
                 title(msgRefPick);
                 [x1,y1,con] = app.onePointInput();
                 if isempty(con) || con ~= 1
+                    break
+                end
+                if ~isfinite(x1) || ~isfinite(y1) || x1 < refxmin || x1 > refxmax
+                    pickError = 'Pick the reference tie point within its displayed coordinate range.';
                     break
                 end
                 y1 = min(max(y1,min(rawref(:,2))),max(rawref(:,2)));
@@ -562,8 +587,24 @@ classdef CorrelationGUI < matlab.apps.AppBase
                     app.drawCorrelationFigures(rawref,rawser,false);
                     break
                 end
+                if ~isfinite(x2) || ~isfinite(y2) || x2 < serxmin || x2 > serxmax
+                    pickError = 'Pick the target tie point within its displayed coordinate range.';
+                    break
+                end
                 y2 = min(max(y2,min(rawser(:,2))),max(rawser(:,2)));
 
+                candidate = [[app.tiepoints2(:,1);x2],[app.tiepoints1(:,1);x1]];
+                if numel(unique(candidate(:,1))) < size(candidate,1)
+                    pickError = 'Choose a distinct target depth for each tie point.';
+                    break
+                end
+                try
+                    % Validate the new model before committing either pick.
+                    depthtotime(candidate(:,1),candidate);
+                catch ME
+                    pickError = ME.message;
+                    break
+                end
                 app.tiepoints1(app.idi,:) = [x1,y1,app.idi];
                 app.tiepoints2(app.idi,:) = [x2,y2,app.idi];
                 app.idi = app.idi + 1;
@@ -571,6 +612,13 @@ classdef CorrelationGUI < matlab.apps.AppBase
                 app.drawCorrelationFigures(rawref,rawser,false);
                 subplot(3,1,2);
                 title(ttlSer);
+            end
+
+            if ~isempty(pickError)
+                app.drawCorrelationFigures(rawref,rawser,false);
+                clear pickGuard
+                errordlg(pickError,'Stratigraphic Correlation');
+                return
             end
 
             if size(app.tiepoints1,1) >= 2
@@ -760,13 +808,21 @@ classdef CorrelationGUI < matlab.apps.AppBase
             if app.IsPicking
                 return
             end
-            app.tiepoints1 = [];
-            app.tiepoints2 = [];
-            app.idi = 1;
-            app.ButtonUndo.Enable = 'off';
+            app.resetTiePoints();
             if ~isempty(app.referenceData) && ~isempty(app.seriesData)
                 [rawref,rawser] = app.getSegmentedData();
                 app.drawCorrelationFigures(rawref,rawser,true);
+            end
+        end
+
+        function resetTiePoints(app)
+            app.tiepoints1 = zeros(0,3);
+            app.tiepoints2 = zeros(0,3);
+            app.idi = 1;
+            app.ButtonUndo.Enable = 'off';
+            app.ButtonClear.Enable = 'off';
+            for h = {app.CorrFig,app.CorrSR,app.CorrAgeMod}
+                if isgraphics(h{1}), close(h{1}); end
             end
         end
 

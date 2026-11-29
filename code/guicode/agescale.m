@@ -325,9 +325,15 @@ classdef agescale < matlab.apps.AppBase
                 return
             end
             pre_dirML = pwd;
+            restoreDirectory = onCleanup(@()cd(pre_dirML));
             CDac_pwd;
             saveDir = pwd;
-            agemodel = load(fullfile(app.workingDir, app.agemodelname));
+            try
+                agemodel = load(fullfile(app.workingDir, app.agemodelname));
+            catch ME
+                errordlg(ME.message,'Age Scale / Tuning');
+                return
+            end
 
             figagescale = app.UIFigure;
             figdata = figure;
@@ -335,7 +341,12 @@ classdef agescale < matlab.apps.AppBase
 
             for i = 1:numel(app.seriesNames)
                 data_name = app.seriesNames{i};
-                data = load(fullfile(app.workingDir, data_name));
+                try
+                    [data,time] = app.loadTuningSeries(data_name,agemodel);
+                catch ME
+                    errordlg(ME.message,'Age Scale / Tuning');
+                    return
+                end
                 [~,dat_name,~] = fileparts(data_name);
                 subplot(2,1,1);
                 plot(data(:,1),data(:,2)); hold on;
@@ -346,9 +357,8 @@ classdef agescale < matlab.apps.AppBase
                 else
                     title(app.getLang('a41','Origin data'));
                 end
-                xlim([xmin1,xmax1]);
+                if xmin1 < xmax1, xlim([xmin1,xmax1]); end
 
-                [time,~] = depthtotime(data(:,1),agemodel);
                 tunedseries = [time,data(:,2)];
                 subplot(2,1,2);
                 plot(time,data(:,2)); hold on;
@@ -359,14 +369,14 @@ classdef agescale < matlab.apps.AppBase
                     title(app.getLang('a42','Tuned data'));
                 end
                 xmin2 = nanmin(xmin2,min(time)); xmax2 = nanmax(xmax2,max(time));
-                xlim([xmin2,xmax2]);
+                if xmin2 < xmax2, xlim([xmin2,xmax2]); end
 
                 add_list = [dat_name,'-TD-',app.agemodelname];
                 dlmwrite(add_list,tunedseries,'delimiter',' ','precision',9);
             end
 
             app.refreshMainListbox(saveDir);
-            cd(pre_dirML);
+            clear restoreDirectory
             figure(figagescale);
             figure(figdata);
         end
@@ -375,16 +385,26 @@ classdef agescale < matlab.apps.AppBase
             if isempty(app.agemodelname)
                 return
             end
-            pre_dirML = pwd;
-            CDac_pwd;
-            tiepoints = load(fullfile(app.workingDir, app.agemodelname));
-            x1 = min(tiepoints(:,1)); x2 = max(tiepoints(:,1));
-            y1 = min(tiepoints(:,2)); y2 = max(tiepoints(:,2));
+            try
+                tiepoints = load(fullfile(app.workingDir, app.agemodelname));
+                % Use the same validation policy as tuning and preview.
+                depthtotime(tiepoints(:,1),tiepoints);
+                tiepoints = unique(sortrows(tiepoints(:,1:2),1),'rows','stable');
+            catch ME
+                errordlg(ME.message,'Age Scale / Tuning');
+                return
+            end
 
             figure('Position',[100 800 500 500],'Color',[1 1 1]);
             axes('Position',[0.2 0.2 0.7 0.7], ...
-                'XLim',[y1 y2],'YLim',[x1 x2],'YDir','Reverse','Box','On','FontSize',14);
-            line(tiepoints(:,2),tiepoints(:,1),'LineWidth',1);
+                'YDir','Reverse','Box','On','FontSize',14);
+            if size(tiepoints,1) == 1
+                line(tiepoints(:,2),tiepoints(:,1),'Marker','o');
+            else
+                line(tiepoints(:,2),tiepoints(:,1),'LineWidth',1);
+                xlim([min(tiepoints(:,2)),max(tiepoints(:,2))]);
+                ylim([tiepoints(1,1),tiepoints(end,1)]);
+            end
             if app.lang_choice == 0
                 xlabel('Age'); ylabel(['Depth (',app.unit,')']); title('Age Model');
             else
@@ -393,210 +413,99 @@ classdef agescale < matlab.apps.AppBase
                 title(app.getLang('main27','Age Model'));
             end
             set(gca,'XMinorTick','on','YMinorTick','on');
-            cd(pre_dirML);
         end
 
         function onPreviewTime(app)
-            if isempty(app.agemodelname) || isempty(app.seriesNames)
-                return
-            end
-            pre_dirML = pwd;
-            CDac_pwd;
-            tiepoints = load(fullfile(app.workingDir, app.agemodelname));
-
-            for i = 1:numel(app.seriesNames)
-                data_name = app.seriesNames{i};
-                data = load(fullfile(app.workingDir, data_name));
-                [~,dat_name,~] = fileparts(data_name);
-                [time,~] = depthtotime(data(:,1),tiepoints);
-
-                t1 = min(time); t2 = max(time);
-                y1 = min(data(:,2)); y2 = max(data(:,2));
-                d1 = min(data(:,1)); d2 = max(data(:,1));
-                t = time; rec = data(:,2);
-
-                lenexp = fix(log10(t2-t1));
-                if lenexp >= 0
-                    XTickStep = 0.05 * round(fix((t2-t1)/10^lenexp)) * 10^lenexp;
-                    t1r = round(fix(t1/10^lenexp)) * 10^lenexp;
-                    age = t1r:XTickStep:t2;
-                    depthint = interp1(tiepoints(:,2),tiepoints(:,1),age,'linear','extrap');
-                    depthintlabels = num2str(depthint,'%.0f\n');
-                else
-                    XTickStep = (t2-t1)/20;
-                    age = t1:XTickStep:t2;
-                    depthint = interp1(tiepoints(:,2),tiepoints(:,1),age,'linear','extrap');
-                    depthintlabels = num2str(depthint,'%.3f\n');
-                end
-
-                figure('Position',[50 50 1000 400],'Color',[1 1 1]);
-                ax1 = axes('Position',[0.1 0.4 0.8 0.4],'Color','None','XTick',age,'XLim',[t1 t2],'YLim',[y1 y2],'FontSize',14);
-                line(t,rec,'LineWidth',1);
-                if app.lang_choice==0
-                    xlabel(ax1,'Age'); ylabel(ax1,'Proxy Value'); title(ax1,[dat_name,': Tuned'],'Interpreter','none');
-                else
-                    xlabel(ax1,app.getLang('main22','Age')); ylabel(ax1,app.getLang('main24','Proxy Value'));
-                    title(ax1,[dat_name,': ',app.getLang('a42','Tuned')],'Interpreter','none');
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[t1 t2], ...
-                    'XTickMode','Manual','XTick',age,'XTickLabels',depthintlabels,'YLim',[y1 y2], ...
-                    'YTick',[],'YColor','None','FontSize',14);
-                if app.lang_choice == 0
-                    xlabel(ax2,['Depth (',app.unit,')']);
-                else
-                    xlabel(ax2,[app.getLang('main23','Depth'),' (',app.unit,')']);
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                lenexp = fix(log10(d2-d1));
-                if lenexp >= 0
-                    XTickStep = 0.05 * round(fix((d2-d1)/10^lenexp)) * 10^lenexp;
-                    if d1>=0, d1r = round(fix(d1/10^lenexp)) * 10^lenexp; else, d1r = round(d1); end
-                    depth = d1r:XTickStep:d2;
-                    ageint = interp1(depthint,age,depth,'linear','extrap');
-                    depthlabels = num2str(depth,'%.0f\n');
-                else
-                    XTickStep = (d2-d1)/20;
-                    depth = d1:XTickStep:d2;
-                    ageint = interp1(depthint,age,depth,'linear','extrap');
-                    depthlabels = num2str(depth,'%.3f\n');
-                end
-
-                figure('Position',[50 500 1000 400],'Color',[1 1 1]);
-                ax1 = axes('Position',[0.1 0.4 0.8 0.4],'Color','None','XLim',[t1 t2],'XTick',age,'YLim',[y1 y2],'FontSize',14);
-                line(t,rec,'LineWidth',1);
-                if app.lang_choice==0
-                    xlabel(ax1,'Age'); ylabel(ax1,'Proxy Value'); title(ax1,[dat_name,': Tuned'],'Interpreter','none');
-                else
-                    xlabel(ax1,app.getLang('main22','Age')); ylabel(ax1,app.getLang('main24','Proxy Value'));
-                    title(ax1,[dat_name,': ',app.getLang('a42','Tuned')],'Interpreter','none');
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                try
-                    ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[t1 t2], ...
-                        'XTickMode','Manual','XTick',ageint,'XTickLabels',depthlabels,'YLim',[y1 y2], ...
-                        'YTick',[],'YColor','None','FontSize',14);
-                catch
-                    ageint = fliplr(ageint);
-                    depth = d2:-1*XTickStep:d1r;
-                    depthlabels = num2str(depth,'%.0f\n');
-                    ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[t1 t2], ...
-                        'XTickMode','Manual','XTick',ageint,'XTickLabels',depthlabels,'YLim',[y1 y2], ...
-                        'YTick',[],'YColor','None','FontSize',14);
-                end
-                if app.lang_choice == 0
-                    xlabel(ax2,['Depth (',app.unit,')']);
-                else
-                    xlabel(ax2,[app.getLang('main23','Depth'),' (',app.unit,')']);
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-            end
-            cd(pre_dirML);
+            app.previewTuning(true);
         end
 
         function onPreviewDepth(app)
+            app.previewTuning(false);
+        end
+
+        function previewTuning(app, plotInTime)
             if isempty(app.agemodelname) || isempty(app.seriesNames)
                 return
             end
-            pre_dirML = pwd;
-            CDac_pwd;
-            tiepoints = load(fullfile(app.workingDir, app.agemodelname));
+            try
+                tiepoints = load(fullfile(app.workingDir, app.agemodelname));
+                for i = 1:numel(app.seriesNames)
+                    data_name = app.seriesNames{i};
+                    [data,time] = app.loadTuningSeries(data_name,tiepoints);
+                    [~,dat_name,~] = fileparts(data_name);
+                    depth = data(:,1);
+                    value = data(:,2);
+                    depthTicks = app.previewTicks(depth);
+                    ageTicks = app.previewTicks(time);
 
-            for i = 1:numel(app.seriesNames)
-                data_name = app.seriesNames{i};
-                data = load(fullfile(app.workingDir, data_name));
-                [~,dat_name,~] = fileparts(data_name);
-                [time,~] = depthtotime(data(:,1),tiepoints);
+                    % Evaluate the actual tie-point model in each direction.
+                    % Sort the paired rows for inverse evaluation, not the
+                    % series itself or its computed ages.
+                    ageAtDepth = depthtotime(depthTicks(:),tiepoints);
+                    inverseModel = sortrows(tiepoints(:,[2,1]),1);
+                    depthAtAge = depthtotime(ageTicks(:),inverseModel);
+                    depthLabel = [app.getLang('main23','Depth'),' (',app.unit,')'];
+                    ageLabel = app.getLang('main22','Age');
 
-                t1 = min(time); t2 = max(time);
-                y1 = min(data(:,2)); y2 = max(data(:,2));
-                d1 = min(data(:,1)); d2 = max(data(:,1));
-                rec = data(:,2);
-
-                lenexp = fix(log10(d2-d1));
-                if lenexp >= 0
-                    XTickStep = 0.1 * round(fix((d2-d1)/10^lenexp)) * 10^lenexp;
-                    if d1>=0, d1r = round(fix(d1/10^lenexp)) * 10^lenexp; else, d1r = round(d1); end
-                    XTickListDepth = d1r:XTickStep:d2;
-                    timeint = interp1(tiepoints(:,1),tiepoints(:,2),XTickListDepth,'linear','extrap');
-                    timeintlabels = num2str(timeint,'%.0f\n');
-                else
-                    XTickStep = (d2-d1)/20;
-                    XTickListDepth = d1:XTickStep:d2;
-                    timeint = interp1(tiepoints(:,1),tiepoints(:,2),XTickListDepth,'linear','extrap');
-                    timeintlabels = num2str(timeint,'%3.3f\n');
+                    if plotInTime
+                        ttl = [dat_name,': ',app.getLang('a42','Tuned')];
+                        app.drawPreview(time,value,ageTicks,ageTicks,depthAtAge,ageLabel,depthLabel,ttl,50);
+                        app.drawPreview(time,value,ageTicks,ageAtDepth,depthTicks,ageLabel,depthLabel,ttl,500);
+                    else
+                        ttl = [dat_name,': ',app.getLang('main23','Depth')];
+                        app.drawPreview(depth,value,depthTicks,depthTicks,ageAtDepth,depthLabel,ageLabel,ttl,50);
+                        app.drawPreview(depth,value,depthTicks,depthAtAge,ageTicks,depthLabel,ageLabel,ttl,500);
+                    end
                 end
-
-                figure('Position',[50 50 1000 400],'Color',[1 1 1]);
-                ax1 = axes('Position',[0.1 0.4 0.8 0.4],'Color','None','XTick',XTickListDepth,'XLim',[d1 d2],'YLim',[y1 y2],'FontSize',14);
-                line(data(:,1),rec,'LineWidth',1);
-                if app.lang_choice==0
-                    xlabel(ax1,['Depth (',app.unit,')']); ylabel(ax1,'Proxy Value'); title(ax1,[dat_name,': Depth'],'Interpreter','none');
-                else
-                    xlabel(ax1,[app.getLang('main23','Depth'),' (',app.unit,')']); ylabel(ax1,app.getLang('main24','Proxy Value'));
-                    title(ax1,[dat_name,': ',app.getLang('main23','Depth')],'Interpreter','none');
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[d1 d2], ...
-                    'XTickMode','Manual','XTick',XTickListDepth,'XTickLabels',timeintlabels,'YLim',[y1 y2], ...
-                    'YTick',[],'YColor','None','FontSize',14);
-                if app.lang_choice==0
-                    xlabel(ax2,'Age');
-                else
-                    xlabel(ax2,app.getLang('main22','Age'));
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                lenexp = fix(log10(t2-t1));
-                if lenexp >= 0
-                    XTickStep = 0.05 * round(fix((t2-t1)/10^lenexp)) * 10^lenexp;
-                    t1r = round(fix(t1/10^lenexp)) * 10^lenexp;
-                    age = t1r:XTickStep:t2;
-                    depthint = interp1(tiepoints(:,2),tiepoints(:,1),age,'linear','extrap');
-                    depthintlabels = num2str(age,'%.0f\n');
-                else
-                    XTickStep = (t2-t1)/20;
-                    age = t1:XTickStep:t2;
-                    depthint = interp1(tiepoints(:,2),tiepoints(:,1),age,'linear','extrap');
-                    depthintlabels = num2str(age,'%.3f\n');
-                end
-
-                figure('Position',[50 500 1000 400],'Color',[1 1 1]);
-                ax1 = axes('Position',[0.1 0.4 0.8 0.4],'Color','None','XTick',XTickListDepth,'XLim',[d1 d2],'YLim',[y1 y2],'FontSize',14);
-                line(data(:,1),rec,'LineWidth',1);
-                if app.lang_choice==0
-                    xlabel(ax1,['Depth (',app.unit,')']); ylabel(ax1,'Proxy Value'); title(ax1,[dat_name,': Depth'],'Interpreter','none');
-                else
-                    xlabel(ax1,[app.getLang('main23','Depth'),' (',app.unit,')']); ylabel(ax1,app.getLang('main24','Proxy Value'));
-                    title(ax1,[dat_name,': ',app.getLang('main23','Depth')],'Interpreter','none');
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
-
-                try
-                    ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[d1 d2], ...
-                        'XTickMode','Manual','XTick',depthint,'XTickLabels',depthintlabels,'YLim',[y1 y2], ...
-                        'YTick',[],'YColor','None','FontSize',14);
-                catch
-                    depthint = fliplr(depthint);
-                    age = t2:-1*XTickStep:t1r;
-                    depthintlabels = num2str(age,'%.3f\n');
-                    ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None','XLim',[d1 d2], ...
-                        'XTickMode','Manual','XTick',depthint,'XTickLabels',depthintlabels,'YLim',[y1 y2], ...
-                        'YTick',[],'YColor','None','FontSize',14);
-                end
-                if app.lang_choice==0
-                    xlabel(ax2,'Age');
-                else
-                    xlabel(ax2,app.getLang('main22','Age'));
-                end
-                set(gca,'XMinorTick','on','YMinorTick','on');
+            catch ME
+                errordlg(ME.message,'Age Scale / Tuning');
             end
+        end
 
-            cd(pre_dirML);
+        function [data,time] = loadTuningSeries(app,dataName,tiepoints)
+            data = load(fullfile(app.workingDir,dataName));
+            if ~isnumeric(data) || ~isreal(data) || size(data,2) < 2 || ...
+                    isempty(data) || ~any(isfinite(data(:,2)))
+                error('Acycle:AgeScale:InvalidSeries', ...
+                    'Series "%s" must contain a numeric coordinate and data column.',dataName);
+            end
+            time = depthtotime(data(:,1),tiepoints);
+        end
+
+        function ticks = previewTicks(~,values)
+            limits = [min(values),max(values)];
+            if limits(1) == limits(2)
+                ticks = limits(1);
+            else
+                ticks = linspace(limits(1),limits(2),11);
+            end
+        end
+
+        function drawPreview(app,x,y,primaryTicks,secondTicks,secondValues,xLabel,secondLabel,ttl,yPos)
+            figure('Position',[50 yPos 1000 400],'Color',[1 1 1]);
+            xLimits = [min(x),max(x)];
+            if xLimits(1) == xLimits(2)
+                pad = max(abs(xLimits(1))*0.01,1);
+                xLimits = xLimits+[-pad,pad];
+            end
+            ax = axes('Position',[0.1 0.4 0.8 0.4],'Color','None', ...
+                'XTick',primaryTicks,'XLim',xLimits,'FontSize',14);
+            line(ax,x,y,'LineWidth',1);
+            xlabel(ax,xLabel);
+            ylabel(ax,app.getLang('main24','Proxy Value'));
+            title(ax,ttl,'Interpreter','none');
+            set(ax,'XMinorTick','on','YMinorTick','on');
+
+            % MATLAB requires increasing XTick values, even when the
+            % corresponding ages or depths run in the opposite direction.
+            [secondTicks,order] = unique(secondTicks(:),'sorted');
+            secondValues = secondValues(:);
+            labels = compose('%.6g',secondValues(order));
+            ax2 = axes('Position',[0.1 0.25 0.8 0.4],'Color','None', ...
+                'XLim',xLimits,'XTick',secondTicks,'XTickLabel',labels, ...
+                'YTick',[],'YColor','None','FontSize',14);
+            xlabel(ax2,secondLabel);
+            set(ax2,'XMinorTick','on');
         end
 
         function refreshMainListbox(app,dirpath)

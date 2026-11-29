@@ -1,227 +1,130 @@
-%  Update Plot Pro 2D line GUI
-
-%PlotAdvSetting
-assignin('base','tbl',PlotAdvSetting);
-
-[m, ~] = size(PlotAdvSetting);
-
-try
-    figure(handles.plotpro2dfig); 
-catch
-    handles.plotpro2dfig=figure('Name',handles.FigNameText,'NumberTitle','off');
-    set(handles.plotpro2dfig,'units','norm') % set location
-    set(0,'Units','normalized') % set units as normalized
-    set(handles.plotpro2dfig,'position',[0.62,0.2,0.35,0.5],'Color','white') % set position
+function [fig,series,actualLimits] = UpdatePlotPro2DLinePlot(h,series,panels,shape,manual,sources)
+% Draw each panel from its current rows. A redraw also clears empty panels.
+fig = h.plotpro2dfig;
+if isempty(fig) || ~isgraphics(fig)
+    fig = figure('Name',h.FigNameText,'NumberTitle','off','Color','white', ...
+        'Units','normalized','Position',[0.62,0.2,0.35,0.5]);
+else
+    clf(fig);
 end
-set(gcf,'color','w');
+nPanels = prod(shape);
+actualLimits = repmat([0 1 0 1],nPanels,1);
+series.panel_nrow(:) = shape(1);
+series.panel_ncol(:) = shape(2);
 
-k = 1;   % subplot ID
-
-for j = 1: PlotAdvSetting.panel_nrow(1) * PlotAdvSetting.panel_ncol(1)  % for all panels
-    
-    subplot(PlotAdvSetting.panel_nrow(1), PlotAdvSetting.panel_ncol(1), k)  % for the k-th panel
-    n = 1;  % number of time series in this subplot ID k
-    
-    for i = 1:m  % search each rows of excel
-        
-        if PlotAdvSetting.panel_i(i) == k  % if the time series i is for the panel k
-
-            % read y
-            data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.y_axis_file(i,:)));  % load the data for y axis
-            y = data(:, PlotAdvSetting.y_axis_col(i));    % read the user-defined column
-
-            if PlotAdvSetting.x_axis_col(i) > 0  % use user-defined column # as the first column (x)
-            % read x
-                data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.x_axis_file(i,:)));
-                x = data(:, PlotAdvSetting.x_axis_col(i));
-            else  % use a datapoint number series as the first column (x)
-                x = 1 : length(y);
-            end
-            % upadate the k-th panel for the first time
-            if n > 1
-                hold on; 
-            end
-            %% plot style
-            %PlotAdvSetting.line_plot{i}
-            if strcmp(PlotAdvSetting.line_plot{i}, 'line')
-                % 2d line plot
-                plotHd = plot(x, y);
-                plotHd.Color=PlotAdvSetting.line_color{i};
-            elseif strcmp(PlotAdvSetting.line_plot{i}, 'stairs')
-                % extend / pad edge
-                if PlotAdvSetting.stairsEdge1(i) < min(x)
-                    x = [PlotAdvSetting.stairsEdge1(i); x];
-                    y = [y(1); y];
+for p = 1:nPanels
+    ax = subplot(shape(1),shape(2),p,'Parent',fig);
+    opts = panels(p,:);
+    rows = find(series.panel_i == p).';
+    for name = panels.Properties.VariableNames
+        series.(name{1})(rows,:) = repmat(opts.(name{1}),numel(rows),1);
+    end
+    primary = gobjects(0,1);
+    hold(ax,'on');
+    for row = rows
+        xIndex = find(strcmp(h.plot_list_ext,series.x_axis_file(row)),1);
+        yIndex = find(strcmp(h.plot_list_ext,series.y_axis_file(row)),1);
+        if isempty(xIndex) || isempty(yIndex) || isempty(sources{yIndex})
+            continue
+        end
+        ys = sources{yIndex};
+        y = ys(:,series.y_axis_col(row));
+        if series.x_axis_col(row) == 0
+            x = (1:numel(y)).';
+        else
+            x = sources{xIndex}(:,series.x_axis_col(row));
+        end
+        color = series.line_color{row};
+        alpha = series.marker_alpha(row);
+        switch series.line_plot{row}
+            case 'stairs'
+                left = series.stairsEdge1(row);
+                right = series.stairsEdge2(row);
+                if isfinite(left) && left < min(x)
+                    x = [left;x]; y = [y(1);y];
                 end
-                if PlotAdvSetting.stairsEdge2(i) > max(x)
-                    x = [x; PlotAdvSetting.stairsEdge2(i)];
-                    y = [y; y(end)];
+                if isfinite(right) && right < 1e36 && right > max(x)
+                    x = [x;right]; y = [y;y(end)];
                 end
-                % stair plot
-                if PlotAdvSetting.stairsDir(i) == 1
-                    plotHd = stairs(x, y);
-                else
-                    plotHd = stairs(flipud(x), flipud(y));
+                if series.stairsDir(row) == 0
+                    x = flipud(x); y = flipud(y);
                 end
-                plotHd.Color=PlotAdvSetting.line_color{i};
-            elseif strcmp(PlotAdvSetting.line_plot{i}, 'area')
-                % area plot
-                plotHd = area(x, y, PlotAdvSetting.area_basevalue(i));
-                plotHd.FaceColor = PlotAdvSetting.area_facecolor{i};
-                plotHd.EdgeColor = PlotAdvSetting.line_color{i};
-                plotHd.FaceAlpha = PlotAdvSetting.marker_alpha(i);
-            elseif strcmp(PlotAdvSetting.line_plot{i}, 'errorbar')
-                % errorbar
-                dat_tmp = nan(length(y),4);
-                if PlotAdvSetting.erroryneg(i) > 0
-                    data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.y_axis_file(i,:)));
-                    dat_tmp(:,1) = data(:,PlotAdvSetting.erroryneg(i));
+                g = stairs(ax,x,y,'Color',color);
+            case 'area'
+                g = area(ax,x,y,series.area_basevalue(row), ...
+                    'FaceColor',series.area_facecolor{row},'EdgeColor',color,'FaceAlpha',alpha);
+            case 'errorbar'
+                cols = [series.erroryneg(row),series.errorypos(row), ...
+                    series.errorxneg(row),series.errorxpos(row)];
+                deltas = nan(numel(y),4);
+                for j = 1:4
+                    if cols(j) > 0 && cols(j) <= size(ys,2)
+                        deltas(:,j) = ys(:,cols(j));
+                    end
                 end
-                if PlotAdvSetting.errorypos(i) > 0
-                    data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.y_axis_file(i,:)));
-                    dat_tmp(:,2) = data(:,PlotAdvSetting.errorypos(i));
+                g = errorbar(ax,x,y,deltas(:,1),deltas(:,2),deltas(:,3),deltas(:,4), ...
+                    'Color',color,'CapSize',series.errorcapsize(row));
+                % Retain available MATLAB errorbar transparency without
+                % making the graph depend on undocumented graphics handles.
+                try
+                    if g.CapSize > 0 && ~isempty(g.Cap)
+                        c = g.Cap.EdgeColorData;
+                        set(g.Cap,'EdgeColorType','truecoloralpha', ...
+                            'EdgeColorData',[c(1:3);uint8(255*alpha)]);
+                    end
+                    c = g.Line.ColorData;
+                    set([g.Bar,g.Line],'ColorType','truecoloralpha', ...
+                        'ColorData',[c(1:3);uint8(255*alpha)]);
+                catch
                 end
-                if PlotAdvSetting.errorxneg(i) > 0
-                    data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.y_axis_file(i,:)));
-                    dat_tmp(:,3) = data(:,PlotAdvSetting.errorxneg(i));
-                end
-                if PlotAdvSetting.errorxpos(i) > 0
-                    data = load(fullfile(handles.plot_no_dir,PlotAdvSetting.y_axis_file(i,:)));
-                    dat_tmp(:,4) = data(:,PlotAdvSetting.errorxpos(i));
-                end
-                plotHd = errorbar(x, y,dat_tmp(:,1),dat_tmp(:,2),dat_tmp(:,3),dat_tmp(:,4));
-                %axis padded
-                plotHd.Color = PlotAdvSetting.line_color{i};
-
-                %plotHd.Color = [PlotAdvSetting.line_color{i}, 0.5];
-                plotHd.CapSize = PlotAdvSetting.errorcapsize(i);
-                if PlotAdvSetting.errorcapsize(i) > 0
-                    set(plotHd.Cap, 'EdgeColorType', 'truecoloralpha', 'EdgeColorData', [plotHd.Cap.EdgeColorData(1:3); 255* PlotAdvSetting.marker_alpha(i)]) % the last is alpha
-                end
-                %else
-                    set([plotHd.Bar, plotHd.Line], 'ColorType', 'truecoloralpha', 'ColorData', [plotHd.Line.ColorData(1:3); 255* PlotAdvSetting.marker_alpha(i) ])
-                %end
-            end
-            
-            plotHd.LineStyle=PlotAdvSetting.line_style{i};
-            plotHd.LineWidth=PlotAdvSetting.line_width(i);
-            
-            %% show marker
-            if or(PlotAdvSetting.marker_face_show(i) == 1, PlotAdvSetting.marker_edge_show(i) == 1)
-                hold on
-                scatterHd = scatter(x, y);
-                scatterHd.Marker = PlotAdvSetting.marker_style{i};
-                scatterHd.SizeData = PlotAdvSetting.marker_size(i);
-                if PlotAdvSetting.marker_face_show(i) == 1
-                    scatterHd.MarkerFaceColor = PlotAdvSetting.marker_face_color{i};
-                else
-                    scatterHd.MarkerFaceColor = 'none';
-                end
-                if PlotAdvSetting.marker_edge_show(i) == 1
-                    scatterHd.MarkerEdgeColor = PlotAdvSetting.marker_edge_color{i};
-                else
-                    scatterHd.MarkerEdgeColor = 'none';
-                end
-                scatterHd.MarkerFaceAlpha = PlotAdvSetting.marker_alpha(i);
-                hold off
-            end
-            % panel title
-            title(PlotAdvSetting.title{i})
-            % x label
-            xlabel(PlotAdvSetting.xlabel{i})
-            % y label
-            ylabel(PlotAdvSetting.ylabel{i})
-            % x minor tick
-            if PlotAdvSetting.xminortick(i) == 1
-                set(gca,'XMinorTick','on')
-            else
-                set(gca,'XMinorTick','off')
-            end
-            % y minor tick
-            if PlotAdvSetting.yminortick(i) == 1
-                set(gca,'YMinorTick','on')
-            else
-                set(gca,'YMinorTick','off')
-            end
-            % x limit
-            xlim([PlotAdvSetting.xlim_low(i), PlotAdvSetting.xlim_high(i)])
-            % y limit
-            if strcmp(PlotAdvSetting.line_plot{i}, 'area')
-                ylim([min(PlotAdvSetting.area_basevalue(i),PlotAdvSetting.ylim_low(i)), PlotAdvSetting.ylim_high(i)])
-            else
-                ylim([PlotAdvSetting.ylim_low(i), PlotAdvSetting.ylim_high(i)])
-            end
-            % legend on/off
-            if PlotAdvSetting.legend(i) == 1
-                legend('show')
-            else
-                legend('hide')
-            end
-            % legend text
-            plotHd.DisplayName = PlotAdvSetting.legend_text{i};
-            if PlotAdvSetting.legend_box(i) == 1
-                legend('boxon')
-            else
-                legend('boxoff')
-            end
-            % x & y dir
-            if PlotAdvSetting.xdir(i) == 1
-                set(gca, 'XDir','normal')
-            else
-                set(gca, 'XDir','reverse')
-            end
-            if PlotAdvSetting.ydir(i) == 1
-                set(gca, 'YDir','normal')
-            else
-                set(gca, 'YDir','reverse')
-            end
-            % x & y scale linear vs log
-            if PlotAdvSetting.xscale(i) == 1
-                set(gca,'xscale','linear')
-            else
-                set(gca,'xscale','log')
-            end
-            if PlotAdvSetting.yscale(i) == 1
-                set(gca,'yscale','linear')
-            else
-                set(gca,'yscale','log')
-            end
-            % x & y grid on / off
-            if PlotAdvSetting.grid(i) == 1
-                set(gca,'XGrid','on')
-                set(gca,'YGrid','on')
-            else
-                set(gca,'XGrid','off')
-                set(gca,'YGrid','off')
-            end
-            % font
-            set(gca,'FontName',PlotAdvSetting.fontname{1})
-            % font weight
-            if PlotAdvSetting.fontweight(i) == 0 % normal
-                set(gca,'FontWeight','normal')
-            else
-                set(gca,'FontWeight','bold')
-            end
-            % font size
-            set(gca,'FontSize',PlotAdvSetting.fontsize(1))
-            if PlotAdvSetting.fontangle(i) == 0 % normal
-                set(gca,'FontAngle','normal')
-            else
-                set(gca,'FontAngle','italic')
-            end
-            
-            % swap
-            if PlotAdvSetting.swap_xy(i) == 1
-                view([90 -90])
-            else
-                view([0 90]);
-            end
-            n = n+1;
+            otherwise
+                g = plot(ax,x,y,'Color',color);
+        end
+        set(g,'LineStyle',series.line_style{row},'LineWidth',series.line_width(row), ...
+            'DisplayName',char(series.legend_text(row)),'UserData',series.ID(row));
+        primary(end+1,1) = g; %#ok<AGROW>
+        if series.marker_face_show(row) || series.marker_edge_show(row)
+            face = 'none';
+            edge = 'none';
+            if series.marker_face_show(row), face = series.marker_face_color{row}; end
+            if series.marker_edge_show(row), edge = series.marker_edge_color{row}; end
+            scatter(ax,x,y,series.marker_size(row),'Marker',series.marker_style{row}, ...
+                'MarkerFaceColor',face,'MarkerEdgeColor',edge,'MarkerFaceAlpha',alpha, ...
+                'HandleVisibility','off');
         end
     end
-
-    hold off
-    k = k + 1;
+    hold(ax,'off');
+    if ~isempty(primary)
+        axis(ax,'tight');
+    end
+    xlabel(ax,opts.xlabel); ylabel(ax,opts.ylabel); title(ax,opts.title);
+    set(ax,'XMinorTick',word(opts.xminortick,'on','off'), ...
+        'YMinorTick',word(opts.yminortick,'on','off'), ...
+        'XGrid',word(opts.grid,'on','off'),'YGrid',word(opts.grid,'on','off'), ...
+        'XDir',word(opts.xdir,'normal','reverse'),'YDir',word(opts.ydir,'normal','reverse'), ...
+        'FontName',opts.fontname,'FontSize',opts.fontsize, ...
+        'FontWeight',word(opts.fontweight,'bold','normal'), ...
+        'FontAngle',word(opts.fontangle,'italic','normal'), ...
+        'XScale',word(opts.xscale,'linear','log'),'YScale',word(opts.yscale,'linear','log'));
+    if opts.swap_xy, view(ax,[90 -90]); end
+    % Apply user limits last; neither redraw nor a style edit can widen them.
+    if all(isfinite(manual(p,1:2))), xlim(ax,manual(p,1:2)); end
+    if all(isfinite(manual(p,3:4))), ylim(ax,manual(p,3:4)); end
+    if opts.legend && ~isempty(primary)
+        labels = cellstr(series.legend_text(rows));
+        if numel(labels) ~= numel(primary)
+            labels = arrayfun(@(g)char(g.DisplayName),primary,'UniformOutput',false);
+        end
+        lg = legend(ax,primary,labels,'Interpreter','none','AutoUpdate','off');
+        lg.Box = word(opts.legend_box,'on','off');
+    end
+    actualLimits(p,:) = [ax.XLim,ax.YLim];
+    series.xlim_low(rows) = ax.XLim(1); series.xlim_high(rows) = ax.XLim(2);
+    series.ylim_low(rows) = ax.YLim(1); series.ylim_high(rows) = ax.YLim(2);
 end
-axis tight
-figure(handles.h_PlotPro2DLineGUI); 
+assignin('base','tbl',series);
+end
+
+function value = word(flag,yes,no)
+if flag, value = yes; else, value = no; end
+end

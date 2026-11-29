@@ -206,34 +206,34 @@ handles.panel_datapanel_xneg_chk = uicontrol('Parent',handles.panel_datapanel,'S
     'units','norm','Position',[0.12 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_xneg_chk,'BackgroundColor','white');
 function callbk_panel_datapanel_xneg_chk(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_datapanel_xneg_input = uicontrol('Parent',handles.panel_datapanel,'Style','edit','String','',...
     'units','norm','Position',[0.17 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_xneg_input,'BackgroundColor','white');
 function callbk_panel_datapanel_xneg_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 % set x error positive
 handles.panel_datapanel_xpos_chk = uicontrol('Parent',handles.panel_datapanel,'Style','checkbox','String',['+',lang_var{plt46}],...
     'units','norm','Position',[0.22 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_xpos_chk,'BackgroundColor','white');
 function callbk_panel_datapanel_xpos_chk(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_datapanel_xpos_input = uicontrol('Parent',handles.panel_datapanel,'Style','edit','String','',...
     'units','norm','Position',[0.27 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_xpos_input,'BackgroundColor','white');
 function callbk_panel_datapanel_xpos_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % set y error negative
@@ -241,17 +241,17 @@ handles.panel_datapanel_yneg_chk = uicontrol('Parent',handles.panel_datapanel,'S
     'units','norm','Position',[0.42 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_yneg_chk,'BackgroundColor','white');
 function callbk_panel_datapanel_yneg_chk(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_datapanel_yneg_input = uicontrol('Parent',handles.panel_datapanel,'Style','edit','String','',...
     'units','norm','Position',[0.47 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_yneg_input,'BackgroundColor','white');
 function callbk_panel_datapanel_yneg_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % set y error positive
@@ -259,17 +259,17 @@ handles.panel_datapanel_ypos_chk = uicontrol('Parent',handles.panel_datapanel,'S
     'units','norm','Position',[0.52 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_ypos_chk,'BackgroundColor','white');
 function callbk_panel_datapanel_ypos_chk(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_datapanel_ypos_input = uicontrol('Parent',handles.panel_datapanel,'Style','edit','String','',...
     'units','norm','Position',[0.57 0.2 0.05 0.3],'Value',0,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_datapanel_ypos_input,'BackgroundColor','white');
 function callbk_panel_datapanel_ypos_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 %% title
@@ -293,8 +293,8 @@ handles.panel_font_legend_text = uicontrol('Parent',handles.panel_font,'Style','
     'units','norm','Position',[0.12 0.55 0.3 0.12],'Enable','off',...
     'FontSize',11,'Callback',@callbk_panel_font_legend_text,'BackgroundColor','white');
 function callbk_panel_font_legend_text(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 % legend box
 [~, plt09] = ismember('plt09',lang_id);
@@ -302,8 +302,8 @@ handles.panel_font_legendbox_input = uicontrol('Parent',handles.panel_font,'Styl
     'units','norm','Position',[0.51 0.54 0.2 0.12],'Value',0,'Enable','off',...
     'FontSize',11,'Callback',@callbk_panel_font_legendbox_input,'BackgroundColor','white');
 function callbk_panel_font_legendbox_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 % Font name
 [~, plt10] = ismember('plt10',lang_id);
@@ -315,8 +315,8 @@ handles.panel_font_fontname_input = uicontrol('Parent',handles.panel_font,'Style
     'units','norm','Position',[0.12 0.3 0.3 0.12],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_font_fontname_input,'BackgroundColor','white');
 function callbk_panel_font_fontname_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Font size
@@ -328,8 +328,8 @@ handles.panel_font_fontsize_input = uicontrol('Parent',handles.panel_font,'Style
     'units','norm','Position',[0.62 0.3 0.3 0.12],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_font_fontsize_input,'BackgroundColor','white');
 function callbk_panel_font_fontsize_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Font weight
@@ -345,15 +345,15 @@ handles.panel_font_fontwt_input1 = uicontrol('Parent',handles.bg,'Style','radiob
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_font_fontwt_input1,'BackgroundColor','white');
 function callbk_panel_font_fontwt_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_font_fontwt_input2 = uicontrol('Parent',handles.bg,'Style','radiobutton','String',lang_var{plt15},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_font_fontwt_input2,'BackgroundColor','white');
 function callbk_panel_font_fontwt_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Font angle
@@ -364,16 +364,16 @@ handles.panel_font_fontangle_input1 = uicontrol('Parent',handles.bg2,'Style','ra
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_font_fontangle_input1,'BackgroundColor','white');
 function callbk_panel_font_fontangle_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 handles.panel_font_fontangle_input2 = uicontrol('Parent',handles.bg2,'Style','radiobutton','String',lang_var{plt16},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_font_fontangle_input2,'BackgroundColor','white');
 function callbk_panel_font_fontangle_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 %% x&y label/axis
@@ -394,8 +394,8 @@ handles.panel_xyaxis_xlabel_input = uicontrol('Parent',handles.panel_xyaxis,'Sty
     'units','norm','Position',[0.12 0.825 0.3 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xlabel_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_xlabel_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 % y label
 handles.panel_xyaxis_ylabel_text = uicontrol('Parent',handles.panel_xyaxis,'Style','text','String',['Y ',lang_var{plt18}],...
@@ -406,8 +406,8 @@ handles.panel_xyaxis_ylabel_input = uicontrol('Parent',handles.panel_xyaxis,'Sty
     'units','norm','Position',[0.62 0.825 0.3 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_ylabel_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_ylabel_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % x lim
@@ -419,8 +419,8 @@ handles.panel_xyaxis_xlim_low_input = uicontrol('Parent',handles.panel_xyaxis,'S
     'units','norm','Position',[0.12 0.675 0.13 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xlim_low_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_xlim_low_input(source,eventdata)
-    UpdatePlotPro2DLineTableXYLim
-    UpdatePlotPro2DLinePlot
+    saveManualLimits(source)
+    redrawPreview()
 end
 handles.panel_xyaxis_xlim_text2 = uicontrol('Parent',handles.panel_xyaxis,'Style','text','String','-',...
     'units','norm','Position',[0.25 0.65 0.04 0.1],'Value',1,...
@@ -429,8 +429,8 @@ handles.panel_xyaxis_xlim_high_input = uicontrol('Parent',handles.panel_xyaxis,'
     'units','norm','Position',[0.29 0.675 0.13 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xlim_high_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_xlim_high_input(source,eventdata)
-    UpdatePlotPro2DLineTableXYLim
-    UpdatePlotPro2DLinePlot
+    saveManualLimits(source)
+    redrawPreview()
 end
 % y lim
 handles.panel_xyaxis_ylim_text = uicontrol('Parent',handles.panel_xyaxis,'Style','text','String',['Y ',lang_var{plt19}],...
@@ -440,8 +440,8 @@ handles.panel_xyaxis_ylim_low_input = uicontrol('Parent',handles.panel_xyaxis,'S
     'units','norm','Position',[0.62 0.675 0.13 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_ylim_low_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_ylim_low_input(source,eventdata)
-    UpdatePlotPro2DLineTableXYLim
-    UpdatePlotPro2DLinePlot
+    saveManualLimits(source)
+    redrawPreview()
 end
 handles.panel_xyaxis_ylim_low_text2 = uicontrol('Parent',handles.panel_xyaxis,'Style','text','String','-',...
     'units','norm','Position',[0.75 0.65 0.04 0.1],'Value',1,...
@@ -450,8 +450,8 @@ handles.panel_xyaxis_ylim_high_input = uicontrol('Parent',handles.panel_xyaxis,'
     'units','norm','Position',[0.79 0.675 0.13 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_ylim_high_input,'BackgroundColor','white');
 function callbk_panel_xyaxis_ylim_high_input(source,eventdata)
-    UpdatePlotPro2DLineTableXYLim
-    UpdatePlotPro2DLinePlot
+    saveManualLimits(source)
+    redrawPreview()
 end
 % x tick label
 handles.panel_xyaxis_xticklabel_text = uicontrol('Parent',handles.panel_xyaxis,'Style','text','String',['X ',lang_var{plt20}],...
@@ -477,15 +477,15 @@ handles.panel_xyaxis_xminortick_input1 = uicontrol('Parent',handles.bg7,'Style',
     'units','norm','Position',[0.1 0.05 0.4 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xminortick_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_xminortick_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_xminortick_input2 = uicontrol('Parent',handles.bg7,'Style','radiobutton','String',lang_var{plt23},...
     'units','norm','Position',[0.5 0.05 0.4 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xminortick_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_xminortick_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % y minor tick
@@ -496,16 +496,16 @@ handles.panel_xyaxis_yminortick_input1 = uicontrol('Parent',handles.bg8,'Style',
     'units','norm','Position',[0.1 0.05 0.4 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_yminortick_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_yminortick_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 handles.panel_xyaxis_yminortick_input2 = uicontrol('Parent',handles.bg8,'Style','radiobutton','String',lang_var{plt23},...
     'units','norm','Position',[0.5 0.05 0.4 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_yminortick_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_yminortick_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 % 
 % Grid
@@ -516,15 +516,15 @@ handles.panel_xyaxis_grid1 = uicontrol('Parent',handles.bg9,'Style','radiobutton
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_grid1,'BackgroundColor','white');
 function callbk_panel_xyaxis_grid1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_grid2 = uicontrol('Parent',handles.bg9,'Style','radiobutton','String',lang_var{plt23},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_grid2,'BackgroundColor','white');
 function callbk_panel_xyaxis_grid2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % 
@@ -536,15 +536,15 @@ handles.panel_xyaxis_swap1 = uicontrol('Parent',handles.bg20,'Style','radiobutto
     'units','norm','Position',[0.1 0.05 0.4 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_swap1,'BackgroundColor','white');
 function callbk_panel_xyaxis_swap1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_swap2 = uicontrol('Parent',handles.bg20,'Style','radiobutton','String',lang_var{plt22},...
     'units','norm','Position',[0.5 0.05 0.4 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_swap2,'BackgroundColor','white');
 function callbk_panel_xyaxis_swap2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % x dir
@@ -555,15 +555,15 @@ handles.panel_xyaxis_xdir_input1 = uicontrol('Parent',handles.bg3,'Style','radio
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xdir_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_xdir_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_xdir_input2 = uicontrol('Parent',handles.bg3,'Style','radiobutton','String',lang_var{plt27},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xdir_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_xdir_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % y dir
@@ -574,16 +574,16 @@ handles.panel_xyaxis_ydir_input1 = uicontrol('Parent',handles.bg4,'Style','radio
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_ydir_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_ydir_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 handles.panel_xyaxis_ydir_input2 = uicontrol('Parent',handles.bg4,'Style','radiobutton','String',lang_var{plt27},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_ydir_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_ydir_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % x scale
@@ -596,15 +596,15 @@ handles.panel_xyaxis_xscale_input1 = uicontrol('Parent',handles.bg5,'Style','rad
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xscale_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_xscale_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_xscale_input2 = uicontrol('Parent',handles.bg5,'Style','radiobutton','String',lang_var{main04},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_xscale_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_xscale_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % y scale
@@ -615,15 +615,15 @@ handles.panel_xyaxis_yscale_input1 = uicontrol('Parent',handles.bg6,'Style','rad
     'units','norm','Position',[0.3 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_yscale_input1,'BackgroundColor','white');
 function callbk_panel_xyaxis_yscale_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 handles.panel_xyaxis_yscale_input2 = uicontrol('Parent',handles.bg6,'Style','radiobutton','String',lang_var{main04},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_xyaxis_yscale_input2,'BackgroundColor','white');
 function callbk_panel_xyaxis_yscale_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 %%  Line spec
@@ -639,9 +639,9 @@ handles.panel_lspec_lineplot_input = uicontrol('Parent',handles.panel_lspec,'Sty
     'units','norm','Position',[0.5 0.725 0.4 0.1],'Value',1,'FontWeight','bold','ForegroundColor',textcolor,...
     'FontSize',11,'Callback',@callbk_panel_lspec_lineplot_input,'BackgroundColor','white');
 function callbk_panel_lspec_lineplot_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % Line style
@@ -653,8 +653,8 @@ handles.panel_lspec_linestyle_input = uicontrol('Parent',handles.panel_lspec,'St
     'units','norm','Position',[0.5 0.525 0.4 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_lspec_linestyle_input,'BackgroundColor','white');
 function callbk_panel_lspec_linestyle_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Line width
@@ -666,8 +666,8 @@ handles.panel_lspec_linewidth_input = uicontrol('Parent',handles.panel_lspec,'St
     'units','norm','Position',[0.5 0.325 0.4 0.1],'Value',9,...
     'FontSize',11,'Callback',@callbk_panel_lspec_linewidth_input,'BackgroundColor','white');
 function callbk_panel_lspec_linewidth_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 %% stairs
@@ -679,9 +679,9 @@ handles.panel_lspec_stairs_input1 = uicontrol('Parent',handles.panel_lspec,'Styl
     'units','norm','Position',[0.25 0.17 0.15 0.1],'Value',1,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_lspec_stairs_input1,'BackgroundColor','white');
 function callbk_panel_lspec_stairs_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 handles.panel_lspec_stairs_extend_text2 = uicontrol('Parent',handles.panel_lspec,'Style','text','String','-',...
@@ -692,9 +692,9 @@ handles.panel_lspec_stairs_input2 = uicontrol('Parent',handles.panel_lspec,'Styl
     'units','norm','Position',[0.42 0.17 0.15 0.1],'Value',1,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_lspec_stairs_input2,'BackgroundColor','white');
 function callbk_panel_lspec_stairs_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % stairs direction
@@ -709,8 +709,8 @@ function callbk_panel_lspec_stairsDir(source,eventdata)
     else
         set(handles.panel_lspec_stairsDir,'String',[lang_var{plt26},'-->'])
     end
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 %% errorbar capsize
 handles.panel_lspec_capsize_text = uicontrol('Parent',handles.panel_lspec,'Style','text','String',lang_var{plt36},...
@@ -720,8 +720,8 @@ handles.panel_lspec_capsize_input = uicontrol('Parent',handles.panel_lspec,'Styl
     'units','norm','Position',[0.5 0.17 0.4 0.1],'Value',1,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_lspec_capsize_input,'BackgroundColor','white');
 function callbk_panel_lspec_capsize_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Line color
@@ -750,8 +750,8 @@ handles.panel_lspec_basevalu_input = uicontrol('Parent',handles.panel_lspec,'Sty
     'units','norm','Position',[0.5 0.17 0.4 0.1],'Value',1,'Visible','off',...
     'FontSize',11,'Callback',@callbk_panel_lspec_basevalu_input,'BackgroundColor','white');
 function callbk_panel_lspec_basevalu_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 %% Marker spec
@@ -767,17 +767,17 @@ handles.panel_mspec_markershow_input1 = uicontrol('Parent',handles.bg10,'Style',
     'units','norm','Position',[0.2 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markershow_input1,'BackgroundColor','white');
 function callbk_panel_mspec_markershow_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_mspec_markershow_input2 = uicontrol('Parent',handles.bg10,'Style','radiobutton','String',lang_var{main31},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markershow_input2,'BackgroundColor','white');
 function callbk_panel_mspec_markershow_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % Marker edge show
@@ -788,17 +788,17 @@ handles.panel_mspec_markeredgeshow_input1 = uicontrol('Parent',handles.bg11,'Sty
     'units','norm','Position',[0.2 0.05 0.3 0.9],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markeredgeshow_input1,'BackgroundColor','white');
 function callbk_panel_mspec_markeredgeshow_input1(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 handles.panel_mspec_markeredgeshow_input2 = uicontrol('Parent',handles.bg11,'Style','radiobutton','String',lang_var{main31},...
     'units','norm','Position',[0.6 0.05 0.3 0.9],'Value',0,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markeredgeshow_input2,'BackgroundColor','white');
 function callbk_panel_mspec_markeredgeshow_input2(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 
 % Marker style
@@ -810,8 +810,8 @@ handles.panel_mspec_markerstyle_input = uicontrol('Parent',handles.panel_mspec,'
     'units','norm','Position',[0.5 0.5 0.4 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markerstyle_input,'BackgroundColor','white');
 function callbk_panel_mspec_markerstyle_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % Marker size
@@ -824,8 +824,8 @@ handles.panel_mspec_markersize_input = uicontrol('Parent',handles.panel_mspec,'S
     'units','norm','Position',[0.5 0.375 0.4 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markersize_input,'BackgroundColor','white');
 function callbk_panel_mspec_markersize_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    redrawPreview()
 end
 
 % alpha
@@ -836,9 +836,9 @@ handles.panel_mspec_markeralpha_input = uicontrol('Parent',handles.panel_mspec,'
     'units','norm','Position',[0.4 0.2 0.45 0.1],'Value',0.5,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markeralpha_input);
 function callbk_panel_mspec_markeralpha_input(source,eventdata)
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
+    saveControls()
+    syncControls()
+    redrawPreview()
 end
 % Marker face color
 handles.panel_mspec_markerfacecolor_input = uicontrol('Parent',handles.panel_mspec,'Style','pushbutton','String',lang_var{plt38},...
@@ -849,658 +849,352 @@ handles.panel_mspec_markeredgeshow_input = uicontrol('Parent',handles.panel_mspe
     'units','norm','Position',[0.6 0.075 0.3 0.1],'Value',1,...
     'FontSize',11,'Callback',@callbk_panel_mspec_markeredgeshow_input,'BackgroundColor',lineColorList{1,:});
 
-%% Read handles
-%% read data and unit type
-handles.data = varargin{1}.current_data;
-handles.dat_name = varargin{1}.dat_name;
-%handles.data_name = varargin{1}.data_name;
-handles.unit = varargin{1}.unit;
-handles.unit_type = varargin{1}.unit_type;
-handles.listbox_acmain = varargin{1}.listbox_acmain;
-handles.edit_acfigmain_dir= varargin{1}.edit_acfigmain_dir;
-handles.nplot = varargin{1}.nplot;
-handles.val1 = varargin{1}.val1;
+%% Plot state and data selector
+ctx = varargin{1};
+paths = ctx.plot_s(1:ctx.nplot);
+handles.plot_s = cellfun(@(p)strrep2(p,'<HTML><FONT color="blue">','</FONT></HTML>'), ...
+    paths,'UniformOutput',false);
+handles.plot_list_ext = cell(size(paths));
+sources = cell(size(paths));
+for n = 1:numel(paths)
+    [~,stem,ext] = fileparts(handles.plot_s{n});
+    handles.plot_list_ext{n} = [stem,ext];
+    try
+        val = load(handles.plot_s{n});
+        if isnumeric(val) && ismatrix(val) && isreal(val) && ~isempty(val)
+            sources{n} = val;
+        else
+            warning('Acycle:PlotProData','File has no real numeric data: %s',handles.plot_s{n});
+        end
+    catch problem
+        warning('Acycle:PlotProData','Cannot read %s: %s',handles.plot_s{n},problem.message);
+    end
+end
 
-plot_s = varargin{1}.plot_s;
-handles.plot_s = plot_s;
-
-[~, a27] = ismember('a27',lang_id);  % data error
-[~, plt47] = ismember('plt47',lang_id);  %  Error! try "Math -> Sort/Unique/Delete-empty" first
-[~, main57] = ismember('main57',lang_id);  % Preview
-[~, handles.plt48] = ismember('plt48',lang_id);  % Warning: Load data failed. Please check 
+[~, main57] = ismember('main57',lang_id);
 handles.FigNameText = ['Acycle: ',lang_var{menu41},' ',lang_var{main57}];
-%
-for i = 1: handles.nplot
-    plot_no = plot_s{i};
-    plot_no = strrep2(plot_no, '<HTML><FONT color="blue">', '</FONT></HTML>');
-    if isdir(plot_no)
-        return
-    end
-    [handles.plot_no_dir,plotseries,ext] = fileparts(plot_no);
-    handles.plot_list{i} = plotseries;
-    handles.plot_list_ext{i} = [plotseries,ext];
-    try dat = load(plot_no);
-    catch
-        errordlg([[plotseries,ext],lang_var{plt47}],lang_var{a27})
-    end
+if lang_choice == 0
+    handles.FigNameText = 'Acycle: Plot Pro Preview';
+end
+handles.plotpro2dfig = [];
+handles.plotpro2dFigTable = [];
+tableDisplay = [];
+set(handles.panel_datapanel_data_input,'String',handles.plot_list_ext,'Value',1);
+set(handles.panel_datapanel_full_input,'TooltipString','Rows, columns. For example: 1,2 for two panels side by side.');
+set(handles.panel_datapanel_x_input,'TooltipString','Enter a column number, or 0 for sample numbers.');
+set(handles.panel_datapanel_y_input,'TooltipString','Enter columns such as 2,3. Clear to remove this file from the selected panel.');
+for box = [handles.panel_xyaxis_xlim_low_input,handles.panel_xyaxis_xlim_high_input, ...
+           handles.panel_xyaxis_ylim_low_input,handles.panel_xyaxis_ylim_high_input]
+    set(box,'TooltipString','Enter a limit, or clear the field for automatic limits.');
 end
 
-
-% set data file
-set(handles.panel_datapanel_data_input,'String',handles.plot_list_ext)
-% set data file
-set(handles.panel_datapanel_y_i_input,'String',[handles.plot_list_ext{1},' 2'])
-% set title
-set(handles.panel_font_title_input,'String',handles.plot_list_ext{1});
-
-if or(handles.main_unit_selection == 1, handles.lang_choice == 0)
-    % set x label
-    if handles.unit_type == 0
-        set(handles.panel_xyaxis_xlabel_input,'String',['Unit (',handles.unit,')']);
-    elseif handles.unit_type == 1
-        set(handles.panel_xyaxis_xlabel_input,'String',['Depth (',handles.unit,')']);
-    else
-        set(handles.panel_xyaxis_xlabel_input,'String',['Time (',handles.unit,')']);
-    end
-else
-    
-    % set x label
-    if handles.unit_type == 0
-        set(handles.panel_xyaxis_xlabel_input,'String',[lang_var{main34},' (',handles.unit,')']);
-    elseif handles.unit_type == 1
-        set(handles.panel_xyaxis_xlabel_input,'String',[lang_var{main23},' (',handles.unit,')']);
-    else
-        set(handles.panel_xyaxis_xlabel_input,'String',[lang_var{main21},' (',handles.unit,')']);
-    end
+seed = readtable('PlotAdvSettingSeed.xlsx');
+for key = {'x_axis_file','y_axis_file','title','xlabel','ylabel','legend_text','fontname'}
+    seed.(key{1}) = string(seed.(key{1}));
 end
-% set x & y limit
-
-try
-    
-    data = handles.data;
-    x = data(:,1);
-    y = data(:,2);
-    set(handles.panel_xyaxis_xlim_low_input,'String',num2str(min(x)))
-    set(handles.panel_xyaxis_xlim_high_input,'String',num2str(max(x)))
-    set(handles.panel_xyaxis_ylim_low_input,'String',num2str(min(y)))
-    set(handles.panel_xyaxis_ylim_high_input,'String',num2str(max(y)))
-    if handles.lang_choice == 0
-        handles.plotpro2dfig = figure('Name','Acycle: Plot Pro Preview','NumberTitle','off');
-    else
-        
-        handles.plotpro2dfig = figure('Name',['Acycle: ',lang_var{menu41},' ',lang_var{main57}],'NumberTitle','off');
+for key = {'line_color','marker_face_color','marker_edge_color','area_facecolor'}
+    raw = seed.(key{1});
+    if iscell(raw), raw = raw{1}; end
+    if ~isnumeric(raw)
+        raw = sscanf(regexprep(char(raw),'[\[\],]',' '),'%f').';
     end
-    set(handles.plotpro2dfig,'units','norm') % set location
-    set(0,'Units','normalized') % set units as normalized
-    set(handles.plotpro2dfig,'position',[0.62,0.2,0.35,0.5] * MonZoom,'Color','white') % set position
-    % ui table
-    handles.plotpro2dFigTable = uifigure('units','norm','position',[0.62,0.75,0.35,0.2],'Color','white');
-    uit = uitable(handles.plotpro2dFigTable,'units','norm','position',[0.02,0.02,0.96,0.96],'Data',data);
-    %plot(x,y)
-catch
-    
+    seed.(key{1}) = {reshape(raw,1,3)};
 end
-% set y limit
+unitLabels = {'Unit','Depth','Time'};
+unitLabel = unitLabels{min(3,max(1,ctx.unit_type+1))};
+if lang_choice > 0 && ~handles.main_unit_selection
+    unitKeys = {'main34','main23','main21'};
+    [found,idx] = ismember(unitKeys{min(3,max(1,ctx.unit_type+1))},lang_id);
+    if found, unitLabel = lang_var{idx}; end
+end
+seed.xlabel = string(sprintf('%s (%s)',unitLabel,ctx.unit));
+panelFields = {'title','xlabel','ylabel','legend','legend_box','fontname', ...
+    'fontsize','fontweight','fontangle','xminortick','yminortick','xdir','ydir', ...
+    'xscale','yscale','grid','swap_xy'};
+panelSeed = seed(:,panelFields);
+panelSeed.title = "";
+panelOptions = panelSeed;
+plotShape = [1 1];
+manualLimits = nan(1,4);   % NaN pair = the panel derives that axis from its data.
+actualLimits = [0 1 0 1];
+PlotAdvSetting = seed([],:);
+nextID = 1;
 
-%% Default settings
-% read excel file and plot
-PlotAdvSettingSeed = readtable('PlotAdvSettingSeed.xlsx');
-PlotAdvSetting = PlotAdvSettingSeed;
-PlotAdvSetting.x_axis_file = handles.plot_list_ext{1};
-PlotAdvSetting.y_axis_file = handles.plot_list_ext{1};
-PlotAdvSetting.xlim_low = min(x);
-PlotAdvSetting.xlim_high = max(x);
-PlotAdvSetting.ylim_low = min(y);
-PlotAdvSetting.ylim_high = max(y);
-[~,plotseries,ext] = fileparts(handles.dat_name);
-PlotAdvSetting.title = string(plotseries);
+if ~isempty(sources{1})
+    addSeries(1,1,double(size(sources{1},2)>1),min(2,size(sources{1},2)));
+end
+updateDataChooser(true);
+redrawPreview();
+syncControls();
 
-handles.ny = 1;  % for iteration
-%% define some parameters for the Nested and Anonymous Functions.
-j = nan;
-k = nan;
-m = 1;
-n = 1;
-panel_i = [];
-str = [];
-val = [];
-currData = [];
-datan = 1;
-checklegend = 0;
-plotHd = [];
-scatterHd = [];
-SetDataList=[];
-SetDataListn = 0;
-int_gt_0 = 0;
-result = 0;
-dat_tmp = [];
-%%
-% default value for plot
-panel_datapanel_y_input = str2num(get(handles.panel_datapanel_y_input, 'string'));
-
-%pAxes18('ggray')
-UpdatePlotPro2DLineGUI
-UpdatePlotPro2DLinePlot
-
-%% update excel file
-% if gui changes
-
-%% get all panels
-function callbk_panel_datapanel_full_input(source,eventdata)
-    
-    panel_datapanel_set_text = get(handles.panel_datapanel_full_input, 'string');
-    panel_datapanel_set_text_all = strsplit(panel_datapanel_set_text,',');
-    % Update excel table
-    PlotAdvSetting.panel_nrow(:) = str2double(panel_datapanel_set_text_all{1});
-    PlotAdvSetting.panel_ncol(:) = str2double(panel_datapanel_set_text_all{2});
-    panel_n = str2double(panel_datapanel_set_text_all{1}) * str2double(panel_datapanel_set_text_all{2});
-    panel_i = [];
-    for i = 1 : panel_n
-        panel_i{i} = num2str(i);
+    function p = currentPanel()
+        p = get(handles.panel_datapanel_set_input,'Value');
     end
-    set(handles.panel_datapanel_set_input, 'String', panel_i,'Value',1);
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
-end
 
-%% set the i-th panel
-function callbk_panel_datapanel_set_input(source,eventdata)
-    UpdatePlotPro2DLineGUI
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read selection
-    str = get(handles.panel_datapanel_data_input,'String');
-    val = get(handles.panel_datapanel_data_input,'Value');
-    
-    [datan, ~]=size(PlotAdvSetting);  % read rows of the setting excel file
-    yaxisi = 0;  % 
-    yaxisj = 0;  % set data list number
-    xydata_yn = 0;  % default: no settings detected
-    SetDataList=[];
-    
-    for i = 1: datan
-        % if data file included and, belongs to the panel
-        if and(strcmp(PlotAdvSetting.y_axis_file(i,:), str(val)),PlotAdvSetting.panel_i(i) == panel_i)
-            yaxisi = yaxisi + 1;
-            % set GUI x axis
-            set(handles.panel_datapanel_x_input,'String',num2str(PlotAdvSetting.x_axis_col(i)))
-            yaxislist(yaxisi) = PlotAdvSetting.y_axis_col(i);
-            xydata_yn = 1;  % existing settings detected
-        end
-        % if belongs to the panel
-        if PlotAdvSetting.panel_i(i) == panel_i
-            yaxisj = yaxisj + 1;
-            SetDataList{yaxisj} = strcat(PlotAdvSetting.y_axis_file(i,:),{' '},num2str(PlotAdvSetting.y_axis_col(i)));
+    function s = currentSource()
+        s = get(handles.panel_datapanel_data_input,'Value');
+    end
+
+    function match = sourceRows(p,s)
+        key = string(handles.plot_list_ext{s});
+        match = PlotAdvSetting.panel_i == p & ...
+            PlotAdvSetting.x_axis_file == key & PlotAdvSetting.y_axis_file == key;
+    end
+
+    function id = activeID()
+        box = handles.panel_datapanel_y_i_input;
+        ids = get(box,'UserData');
+        i = get(box,'Value');
+        id = 0;
+        if isscalar(i) && i >= 1 && i <= numel(ids)
+            id = ids(i);
         end
     end
-    
-    if xydata_yn == 1
-        set(handles.panel_datapanel_y_input,'String',regexprep(num2str(yaxislist),'\s+',','))
-    else
-        set(handles.panel_datapanel_x_input,'String','1')
-        set(handles.panel_datapanel_y_input,'String',' ')
+
+    function row = selectedRow()
+        row = find(PlotAdvSetting.ID == activeID() & ...
+            PlotAdvSetting.panel_i == currentPanel(),1);
     end
-    
-    %if yaxisj == 0; SetDataList=' ';end
-    %assignin('base','SetDataList',SetDataList)
-    if length(SetDataList) == 0
-        set(handles.panel_datapanel_y_i_input, 'String', ' ', 'Value',1)
-    elseif length(SetDataList) == 1
-        set(handles.panel_datapanel_y_i_input, 'String', {convertCharsToStrings(SetDataList{1})},'Value',1)
-    else
-        set(handles.panel_datapanel_y_i_input, 'String', SetDataList,'Value',1)
+
+    function syncControls()
+        p = currentPanel();
+        ids = PlotAdvSetting.ID(PlotAdvSetting.panel_i == p);
+        pick = find(ids == activeID(),1);
+        if isempty(pick), pick = 1; end
+        box = handles.panel_datapanel_y_i_input;
+        if isempty(ids)
+            set(box,'Value',1,'String',{' '},'UserData',[]);
+        else
+            panelRows = PlotAdvSetting.panel_i == p;
+            labels = PlotAdvSetting.y_axis_file(panelRows) + ...
+                " " + string(PlotAdvSetting.y_axis_col(panelRows));
+            set(box,'Value',1,'String',cellstr(labels),'UserData',ids);
+            set(box,'Value',pick);
+        end
+        row = selectedRow();
+        UpdatePlotPro2DLineGUI(handles,PlotAdvSetting(row,:),panelOptions(p,:));
+        updateLimitFields();
     end
-    
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    
-    % if y is empty
-    xydata_yn = 0;  % default: no settings detected
-    yaxisi = 0;  % 
-    yaxislist=[]; %
-    
-    if isnan(str2double(get(handles.panel_datapanel_y_input,'String')))
-        [datan, ~]=size(PlotAdvSetting);  % read rows of the setting excel file
-        % set data file using the one appear in the table
-        for i = 1 : datan
-            % identify the panel
-            if PlotAdvSetting.panel_i(i) == get(handles.panel_datapanel_set_input,'Value')  % get panel id
-                set(handles.panel_datapanel_data_input,'Value',find(strcmp(PlotAdvSetting.y_axis_file(i,:), get(handles.panel_datapanel_data_input, 'String'))))
-                xydata_yn = 1; % find the first data
-                break
+
+    function updateLimitFields()
+        p = currentPanel();
+        fields = [handles.panel_xyaxis_xlim_low_input,handles.panel_xyaxis_xlim_high_input, ...
+            handles.panel_xyaxis_ylim_low_input,handles.panel_xyaxis_ylim_high_input];
+        for j = 1:numel(fields)
+            set(fields(j),'String',num2str(actualLimits(p,j),'%.17g'));
+        end
+    end
+
+    function saveControls()
+        p = currentPanel();
+        [PlotAdvSetting,panelOptions(p,:)] = UpdatePlotPro2DLineTable( ...
+            handles,PlotAdvSetting,selectedRow(),panelOptions(p,:));
+    end
+
+    function saveManualLimits(source)
+        p = currentPanel();
+        manualLimits(p,:) = UpdatePlotPro2DLineTableXYLim( ...
+            handles,source,manualLimits(p,:));
+    end
+
+    function redrawPreview()
+        [handles.plotpro2dfig,PlotAdvSetting,actualLimits] = UpdatePlotPro2DLinePlot( ...
+            handles,PlotAdvSetting,panelOptions,plotShape,manualLimits,sources);
+        updateLimitFields();
+        figure(h_PlotPro2DLineGUI);
+    end
+
+    function updateDataChooser(showTable)
+        s = currentSource();
+        rows = sourceRows(currentPanel(),s);
+        if any(rows)
+            idx = find(rows,1);
+            xColumn = PlotAdvSetting.x_axis_col(idx);
+            yColumns = strjoin(string(PlotAdvSetting.y_axis_col(rows)),',');
+        else
+            xColumn = double(size(sources{s},2)>1);
+            yColumns = "";
+        end
+        set(handles.panel_datapanel_x_input,'String',num2str(xColumn));
+        set(handles.panel_datapanel_y_input,'String',char(yColumns));
+        if showTable
+            if isempty(handles.plotpro2dFigTable) || ~isgraphics(handles.plotpro2dFigTable)
+                handles.plotpro2dFigTable = uifigure('Units','normalized', ...
+                    'Position',[0.62,0.75,0.35,0.2],'Color','white');
+                tableDisplay = uitable(handles.plotpro2dFigTable,'Units','normalized', ...
+                    'Position',[0.02,0.02,0.96,0.96]);
+            end
+            handles.plotpro2dFigTable.Name = handles.plot_list_ext{s};
+            tableDisplay.Data = sources{s};
+        end
+    end
+
+    function addSeries(panel,s,xColumn,yColumn)
+        item = seed;
+        item.ID = nextID;
+        nextID = nextID + 1;
+        item.panel_i = panel;
+        item.panel_nrow = plotShape(1);
+        item.panel_ncol = plotShape(2);
+        item.x_axis_file = string(handles.plot_list_ext{s});
+        item.y_axis_file = item.x_axis_file;
+        item.x_axis_col = xColumn;
+        item.y_axis_col = yColumn;
+        item.legend_text = item.y_axis_file + " " + string(yColumn);
+        usedColors = PlotAdvSetting.line_color(PlotAdvSetting.panel_i == panel);
+        palette = handles.c_map0;
+        color = palette(1,:);
+        for idx = 1:size(palette,1)
+            color = palette(idx,:);
+            if ~any(cellfun(@(c)isequal(c,color),usedColors)), break; end
+        end
+        item.line_color = {color};
+        item.marker_face_color = {color};
+        item.marker_edge_color = {color};
+        if strlength(panelOptions.title(panel)) == 0
+            [~,stem] = fileparts(handles.plot_list_ext{s});
+            panelOptions.title(panel) = string(stem);
+        end
+        PlotAdvSetting = [PlotAdvSetting;item];
+    end
+
+    function n = numbers(input)
+        input = strtrim(input);
+        if isempty(input)
+            n = [];
+        else
+            n = str2double(regexp(input,'[,;\s]+','split'));
+        end
+    end
+
+    function callbk_panel_datapanel_full_input(source,eventdata)
+        dims = numbers(get(source,'String'));
+        if numel(dims) ~= 2 || ~isreal(dims) || ...
+                any(~isfinite(dims) | dims ~= fix(dims) | dims < 1)
+            warndlg('Enter the number of rows and columns as two positive integers, for example 1,2.','Plot Pro layout');
+            set(source,'String',sprintf('%d,%d',plotShape));
+            return
+        end
+        plotShape = dims;
+        count = prod(dims);
+        if height(panelOptions) < count
+            add = count-height(panelOptions);
+            panelOptions = [panelOptions;panelSeed(ones(1,add),:)];
+            manualLimits = [manualLimits;nan(add,4)];
+        end
+        p = min(currentPanel(),count);
+        set(handles.panel_datapanel_set_input,'Value',1, ...
+            'String',cellstr(string(1:count)));
+        set(handles.panel_datapanel_set_input,'Value',p);
+        updateDataChooser(false);
+        redrawPreview();
+        syncControls();
+    end
+
+    function callbk_panel_datapanel_set_input(source,eventdata)
+        sameFile = sourceRows(currentPanel(),currentSource());
+        if ~any(sameFile)
+            first = find(PlotAdvSetting.panel_i == currentPanel(),1);
+            if ~isempty(first)
+                idx = find(strcmp(PlotAdvSetting.y_axis_file(first),handles.plot_list_ext),1);
+                set(handles.panel_datapanel_data_input,'Value',idx);
             end
         end
-        % set y axis column
-        if xydata_yn == 1
-            for i = 1 : datan
-                % identify the panel
-                if PlotAdvSetting.panel_i(i) == get(handles.panel_datapanel_set_input,'Value')  % get panel id
-                    str = get(handles.panel_datapanel_data_input, 'String');
-                    val = get(handles.panel_datapanel_data_input, 'Value');
-                    if strcmp(str(val), PlotAdvSetting.y_axis_file(i,:))
-                        yaxisi = yaxisi + 1;
-                        yaxislist(yaxisi) = PlotAdvSetting.y_axis_col(i);
-                    end
-                end
-            end
-            % okay set y axis columns
-            set(handles.panel_datapanel_y_input,'String',regexprep(num2str(yaxislist),'\s+',','))
-        end
+        updateDataChooser(true);
+        syncControls();
     end
-    
-end
 
-%% select data file
-function callbk_panel_datapanel_data_input(source,eventdata)
-    % read selection
-    str = get(handles.panel_datapanel_data_input,'String');
-    val = get(handles.panel_datapanel_data_input,'Value');
-    lang_var = handles.lang_var;
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    % 
-    % ui table
-    try figure(handles.plotpro2dFigTable)
-    catch
-        handles.plotpro2dFigTable = uifigure('units','norm','position',[0.62,0.75,0.35,0.2],'Color','white');
-        uit = uitable(handles.plotpro2dFigTable,'units','norm','position',[0.02,0.02,0.96,0.96],'Data',data);
+    function callbk_panel_datapanel_data_input(source,eventdata)
+        updateDataChooser(true);
+        syncControls();
     end
-    % search for each row in the data file list
-    
-    for i = 1: length(str)
-        % find the row = selection
-        if i == val
-            try
-                data = load( fullfile(handles.plot_no_dir, str{i} ) );
-                uit.Data = data;
-            catch
-                warning([lang_var{handles.plt48}, str{i}])  % Warning: Load data failed. Please check 
-            end
-        end
-    end
-    
-    PlotAdvSetting_tmp = PlotAdvSetting(strcmp(PlotAdvSetting.y_axis_file, str(val)),:);
-    
-    yaxisi = 0;  %
-    xydata_yn = 0;  % default: no settings detected
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    for i = 1 : datan
-        if and(strcmp(PlotAdvSetting.y_axis_file(i,:), str(val)), PlotAdvSetting.panel_i(i) == panel_i)
-            yaxisi = yaxisi + 1;
-            xaxislist(yaxisi) = PlotAdvSetting.x_axis_col(i);
-            yaxislist(yaxisi) = PlotAdvSetting.y_axis_col(i);
-            %SetDataList{yaxisi} = num2str(PlotAdvSetting.y_axis_col(i));
-            xydata_yn = 1;  % existing settings detected
-        end
-    end
-    
-    if xydata_yn == 1
-        set(handles.panel_datapanel_x_input,'String',regexprep(num2str(xaxislist),'\s+',','))
-        set(handles.panel_datapanel_y_input,'String',regexprep(num2str(yaxislist),'\s+',','))
-        %set(handles.panel_datapanel_y_i_input, 'string',SetDataList,'Value',1)
-    else
-        set(handles.panel_datapanel_x_input,'String','1')
-        set(handles.panel_datapanel_y_input,'String',' ')
-        %set(handles.panel_datapanel_y_i_input,'String',' ')
-    end
-    UpdatePlotPro2DLineGUI
-end
 
-%% read x data
-function callbk_panel_datapanel_x_input(source,eventdata)
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read selection
-    lang_var = handles.lang_var;
-    str = get(handles.panel_datapanel_data_input,'String');
-    val = get(handles.panel_datapanel_data_input,'Value');
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    panel_datapanel_x_input = str2double(get(handles.panel_datapanel_x_input, 'string'));
-    % error msg
-    for i = 1 : datan
-        if and(strcmp(PlotAdvSetting.y_axis_file(i,:), str(val)), PlotAdvSetting.panel_i(i) == panel_i)
-            % load data
-            data = load( fullfile(handles.plot_no_dir, PlotAdvSetting.x_axis_file(i,:) ) );
-            %data = load(PlotAdvSetting.x_axis_file(i,:));
-            % read number of rows (m) and columns(n);
-            [m,n] = size(data); 
-            int_gt_0 = @(n) (rem(n,1) == 0) & (n >= 0);  % 0 or positive interger
-            result = int_gt_0(panel_datapanel_x_input);
-            if result == 1
-                if panel_datapanel_x_input > n
-                    warning([handles.warnplt50, num2str(n)])
-                    panel_datapanel_x_input = n;
-                end
-            else
-                warning(handles.warnplt51)
-                panel_datapanel_x_input = 0;
-            end
-            PlotAdvSetting.x_axis_col(i) = panel_datapanel_x_input;
-            set(handles.panel_datapanel_x_input, 'String',num2str(panel_datapanel_x_input))
+    function callbk_panel_datapanel_x_input(source,eventdata)
+        s = currentSource();
+        value = str2double(get(source,'String'));
+        if ~(isreal(value) && isfinite(value) && value == fix(value) && ...
+                value >= 0 && value <= size(sources{s},2))
+            warndlg('Enter a valid X column number, or 0 to use sample numbers.','Plot Pro columns');
+            updateDataChooser(false);
+            return
         end
+        rows = sourceRows(currentPanel(),s);
+        % X is shared by the file's Y columns within this panel. Changing
+        % just X keeps their IDs and original styles intact.
+        PlotAdvSetting.x_axis_col(rows) = value;
+        redrawPreview();
+        syncControls();
     end
-    
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLinePlot
-end
 
-%% read y data
-function callbk_panel_datapanel_y_input(source,eventdata)
-    
-    % read number of rows of the setting excel file
-    [datan, ~]=size(PlotAdvSetting);
-    if datan == 0
-        PlotAdvSetting = PlotAdvSettingSeed;
-    end
-    % get panel id from GUI
-    
-    panel_i = get(handles.panel_datapanel_set_input,'Value');
-    % read selection
-    str = get(handles.panel_datapanel_data_input,'String');
-    val = get(handles.panel_datapanel_data_input,'Value');
-    
-    % read y axis id, get the length
-    panel_datapanel_y_input = str2num(get(handles.panel_datapanel_y_input, 'string'));
-    handles.ny = length(panel_datapanel_y_input);
-    
-    % error msg
-    er1 = 0;
-    for i = 1 : datan
-        if and(strcmp(PlotAdvSetting.y_axis_file(i,:), str(val)), PlotAdvSetting.panel_i(i) == panel_i)
-            % load data
-            data = load( fullfile(handles.plot_no_dir, PlotAdvSetting.y_axis_file(i,:)));
-            % read number of rows (m) and columns(n);
-            [m,n] = size(data);
-            % check each member
-            for j = 1: handles.ny
-                int_gt_0 = @(n) (rem(n,1) == 0) & (n > 0);  % 0 or positive interger
-                result = int_gt_0(panel_datapanel_y_input(j));
-                if result == 1
-                    if panel_datapanel_y_input(j) > n
-                        warning([handles.warnplt50, num2str(n)])
-                        panel_datapanel_y_input(j) = n;
-                        er1 = 1;
-                    end
-                else
-                    warning(handles.warnplt52)
-                    panel_datapanel_y_input(j) = [];
-                    handles.ny = 0;
-                    er1 = 1;
-                end
-                PlotAdvSetting.y_axis_col(i) = panel_datapanel_y_input(j);
+    function callbk_panel_datapanel_y_input(source,eventdata)
+        p = currentPanel();
+        s = currentSource();
+        request = numbers(get(source,'String'));
+        xCol = str2double(get(handles.panel_datapanel_x_input,'String'));
+        nCols = size(sources{s},2);
+        if ~isreal(request) || any(~isfinite(request) | request ~= fix(request) | ...
+                request < 1 | request > nCols) || ...
+                ~(isreal(xCol) && isfinite(xCol) && xCol == fix(xCol) && xCol >= 0 && xCol <= nCols)
+            warndlg('Enter valid Y column numbers (for example 2,3), or clear the field to remove this file from the panel.','Plot Pro columns');
+            updateDataChooser(false);
+            return
+        end
+        request = unique(request,'stable');
+        sameFile = sourceRows(p,s);
+        PlotAdvSetting(sameFile & ~ismember(PlotAdvSetting.y_axis_col,request),:) = [];
+        sameFile = sourceRows(p,s);
+        % Do not reassign a surviving row to another Y column or reset any
+        % colors. Append genuinely new rows in the order the user entered.
+        PlotAdvSetting.x_axis_col(sameFile) = xCol;
+        present = PlotAdvSetting.y_axis_col(sameFile);
+        for yCol = request
+            if ~ismember(yCol,present)
+                addSeries(p,s,xCol,yCol);
             end
         end
+        updateDataChooser(false);
+        redrawPreview();
+        syncControls();
     end
-    % if the input has error, update the input box
-    if er1 == 1
-        set(handles.panel_datapanel_y_input, 'String',num2str(unique(panel_datapanel_y_input)))
+
+    function callbk_panel_datapanel_y_i_input(source,eventdata)
+        syncControls();
     end
-    
-    if handles.ny > 0
-        % find at least 1 data
-        % search all rows whether this panel has been fully defined
-        [datan, ~]=size(PlotAdvSetting);
-        % read selection
-        str = get(handles.panel_datapanel_data_input,'String');
-        val = get(handles.panel_datapanel_data_input,'Value');
-        
-        while datan > 0
-             if and( PlotAdvSetting.panel_i(datan) == panel_i, strcmp(PlotAdvSetting.y_axis_file(datan,:), str(val)) )
-                 if ~ismember(PlotAdvSetting.y_axis_col(datan), panel_datapanel_y_input)
-                    % New data doesn't include this row. Delete it.
-                    PlotAdvSetting(datan,:) = [];
-                 end
-             end
-             datan = datan - 1;
-        end
-        assignin('base','tbl1',PlotAdvSetting);
-        PlotAdvSetting_tmp = PlotAdvSetting(PlotAdvSetting.panel_i == panel_i,:);
-        [datan, ~]=size(PlotAdvSetting);
-        
-        for i = 1: handles.ny
 
-            % check y axis columns has been defined or not
-            if i <= datan
-                if and(ismember(panel_datapanel_y_input(i), PlotAdvSetting_tmp.y_axis_col), strcmp(PlotAdvSetting.y_axis_file(i,:), str(val)))
-                    % this file and column has been defined
-                else
-                    % this column has never been defined
-                    PlotAdvSettingSeed.ID = datan+1;
-                    panel_datapanel_set_text = get(handles.panel_datapanel_full_input, 'string');
-                    panel_datapanel_set_text_all = strsplit(panel_datapanel_set_text,',');
-                    % Update excel table
-                    PlotAdvSettingSeed.panel_nrow = str2double(panel_datapanel_set_text_all{1});
-                    PlotAdvSettingSeed.panel_ncol = str2double(panel_datapanel_set_text_all{2});
-                    PlotAdvSettingSeed.panel_i = get(handles.panel_datapanel_set_input, 'value');
-
-                    str = get(handles.panel_datapanel_data_input, 'String');
-                    val = get(handles.panel_datapanel_data_input,'value');
-                    PlotAdvSettingSeed.x_axis_file = string(str{val});
-                    PlotAdvSettingSeed.x_axis_col = str2double(get(handles.panel_datapanel_x_input, 'string'));
-                    PlotAdvSettingSeed.y_axis_file = string(str{val});
-                    PlotAdvSettingSeed.y_axis_col = panel_datapanel_y_input(i);
-                    % color 
-                    PlotAdvSettingSeed.line_color = cellstr(mat2str(handles.c_map0(i,:)));
-                    PlotAdvSettingSeed.marker_face_color = cellstr(mat2str(handles.c_map0(i,:)));
-                    PlotAdvSettingSeed.marker_edge_color = cellstr(mat2str(handles.c_map0(i,:)));
-
-                    % x y limits limits for each panel
-                    data1 = load(fullfile(handles.plot_no_dir, PlotAdvSettingSeed.x_axis_file));
-                    data2 = load(fullfile(handles.plot_no_dir, PlotAdvSettingSeed.y_axis_file));
-                    %PlotAdvSettingSeed.x_axis_col(1)
-                    y = data2(:, PlotAdvSettingSeed.y_axis_col(1));
-                    try
-                        x = data1(:, PlotAdvSettingSeed.x_axis_col(1));
-                    catch
-                        PlotAdvSettingSeed.x_axis_col = 0;
-                        x = (1:length(y))';
-                    end
-                    PlotAdvSettingSeed.xlim_low = min(x);
-                    PlotAdvSettingSeed.xlim_high = max(x);
-                    PlotAdvSettingSeed.ylim_low = min(y);
-                    PlotAdvSettingSeed.ylim_high = max(y);
-                    % add it
-                    %assignin('base','tbl1',PlotAdvSetting)
-                    PlotAdvSetting = [PlotAdvSetting; PlotAdvSettingSeed]; 
-                end
-            else
-                % this column has never been defined
-                PlotAdvSettingSeed.ID = datan+1;
-                panel_datapanel_set_text = get(handles.panel_datapanel_full_input, 'string');
-                panel_datapanel_set_text_all = strsplit(panel_datapanel_set_text,',');
-                % Update excel table
-                PlotAdvSettingSeed.panel_nrow = str2double(panel_datapanel_set_text_all{1});
-                PlotAdvSettingSeed.panel_ncol = str2double(panel_datapanel_set_text_all{2});
-                PlotAdvSettingSeed.panel_i = get(handles.panel_datapanel_set_input, 'value');
-
-                str = get(handles.panel_datapanel_data_input, 'String');
-                val = get(handles.panel_datapanel_data_input,'value');
-                PlotAdvSettingSeed.x_axis_file = string(str{val});
-                PlotAdvSettingSeed.x_axis_col = str2double(get(handles.panel_datapanel_x_input, 'string'));
-                PlotAdvSettingSeed.y_axis_file = string(str{val});
-                PlotAdvSettingSeed.y_axis_col = panel_datapanel_y_input(i);
-                % color 
-                PlotAdvSettingSeed.line_color = cellstr(mat2str(handles.c_map1(1,:)));
-                PlotAdvSettingSeed.marker_face_color = cellstr(mat2str(handles.c_map1(1,:)));
-                PlotAdvSettingSeed.marker_edge_color = cellstr(mat2str(handles.c_map1(1,:)));
-
-                % x y limits limits for each panel
-                data1 = load(fullfile(handles.plot_no_dir, PlotAdvSettingSeed.x_axis_file));
-                data2 = load(fullfile(handles.plot_no_dir, PlotAdvSettingSeed.y_axis_file));
-                %PlotAdvSettingSeed.x_axis_col(1)
-                y = data2(:, PlotAdvSettingSeed.y_axis_col(1));
-                try
-                    x = data1(:, PlotAdvSettingSeed.x_axis_col(1));
-                catch
-                    PlotAdvSettingSeed.x_axis_col = 0;
-                    x = (1:length(y))';
-                end
-                PlotAdvSettingSeed.xlim_low = min(x);
-                PlotAdvSettingSeed.xlim_high = max(x);
-                PlotAdvSettingSeed.ylim_low = min(y);
-                PlotAdvSettingSeed.ylim_high = max(y);
-                % add it
-                PlotAdvSetting = [PlotAdvSetting; PlotAdvSettingSeed]; 
-            end
-        end
-    else
-        [datan, ~]=size(PlotAdvSetting);
-        % remove rows for all this data
-        str = get(handles.panel_datapanel_data_input, 'String');
-        val = get(handles.panel_datapanel_data_input,'value');
-        
-        while datan > 0
-            if and(strcmp(PlotAdvSetting.y_axis_file(datan,:),str{val}),PlotAdvSetting.panel_i(datan) == panel_i)
-                PlotAdvSetting(datan,:) = [];
-            end
-            datan = datan - 1;
-        end
+    function callbk_panel_font_title_input(source,eventdata)
+        saveControls();
+        redrawPreview();
     end
-    
-    % unique table
-    [~, ia] = unique(PlotAdvSetting(:,[4:8]));
-    PlotAdvSetting = PlotAdvSetting(ia,:);
-    % update color using default settings
-    [datan, ~]=size(PlotAdvSetting);
-    j = 0;
-    for i = 1: datan
-        if PlotAdvSetting.panel_i(i) == panel_i
-            j = j + 1;
-            if j < 8
-                PlotAdvSetting.line_color{i}          = mat2str(handles.c_map0(j,:));
-                PlotAdvSetting.marker_face_color{i}   = mat2str(handles.c_map0(j,:));
-                PlotAdvSetting.marker_edge_color{i}   = mat2str(handles.c_map0(j,:));
-            elseif j < 18
-                PlotAdvSetting.line_color{i}          = mat2str(handles.c_map1(j-7,:));
-                PlotAdvSetting.marker_face_color{i}   = mat2str(handles.c_map1(j-7,:));
-                PlotAdvSetting.marker_edge_color{i}   = mat2str(handles.c_map1(j-7,:));
-            else
-                PlotAdvSetting.line_color{i}          = mat2str(handles.c_map2(j-17,:));
-                PlotAdvSetting.marker_face_color{i}   = mat2str(handles.c_map2(j-17,:));
-                PlotAdvSetting.marker_edge_color{i}   = mat2str(handles.c_map2(j-17,:));
-            end
-        end
-    end
-    %
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
 
-%% set data LIST
-function callbk_panel_datapanel_y_i_input(source,eventdata)
-    
-    UpdatePlotPro2DLineGUI
-    UpdatePlotPro2DLineTable
-end
-
-%% update title
-function callbk_panel_font_title_input(source,eventdata)
-    % Update table
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
-
-% update legend selection
     function callbk_panel_font_legend_input(source,eventdata)
-        UpdatePlotPro2DLineTable
-        UpdatePlotPro2DLinePlot
+        saveControls();
+        syncControls();
+        redrawPreview();
     end
 
-%% line color
-function callbk_panel_lspec_linecolor_input(source,eventdata)
-    c = uisetcolor(get(handles.panel_lspec_linecolor_input,'BackgroundColor'),handles.selectcolortext);
-    % read current panel
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read current data
-    str = get(handles.panel_datapanel_y_i_input,'String');  % get current data list
-    val = get(handles.panel_datapanel_y_i_input,'Value');  % get current data list
-    currData = str(val,:);
-    currData = split(currData,' ');
-    % how many rows?
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    for i = 1: datan
-        % identify the panel
-        if PlotAdvSetting.panel_i(i) == panel_i
-            if and(strcmp(PlotAdvSetting.y_axis_file(i,:), currData{1}),PlotAdvSetting.y_axis_col(i)==str2num(currData{2}))
-                set(handles.panel_lspec_linecolor_input,'BackgroundColor',c)
-                PlotAdvSetting.line_color{i} = mat2str(c);
-            end
+    function selectColor(source)
+        if isempty(selectedRow()), return; end
+        value = uisetcolor(get(source,'BackgroundColor'),handles.selectcolortext);
+        if isnumeric(value) && numel(value) == 3
+            set(source,'BackgroundColor',value);
+            saveControls();
+            redrawPreview();
         end
     end
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
 
-%% area face color
-function callbk_panel_lspec_areaFaceColor_input(source,eventdata)
-    c = uisetcolor(get(handles.panel_lspec_areaFaceColor_input,'BackgroundColor'),handles.selectcolortext);
-    % read current panel
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read current data
-    str = get(handles.panel_datapanel_y_i_input,'String');  % get current data list
-    val = get(handles.panel_datapanel_y_i_input,'Value');  % get current data list
-    currData = str(val,:);
-    currData = split(currData,' ');
-    % how many rows?
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    for i = 1: datan
-        % identify the panel
-        if PlotAdvSetting.panel_i(i) == panel_i
-            if and(strcmp(PlotAdvSetting.y_axis_file(i,:), currData{1}),PlotAdvSetting.y_axis_col(i)==str2num(currData{2}))
-                set(handles.panel_lspec_areaFaceColor_input,'BackgroundColor',c)
-                PlotAdvSetting.area_facecolor{i} = mat2str(c);
-            end
-        end
+    function callbk_panel_lspec_linecolor_input(source,eventdata)
+        selectColor(source);
     end
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
-%% marker face color
-function callbk_panel_mspec_markerfacecolor_input(source,eventdata)
-    c = uisetcolor(get(handles.panel_mspec_markerfacecolor_input,'BackgroundColor'),handles.selectcolortext);
-    % read current panel
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read current data
-    str = get(handles.panel_datapanel_y_i_input,'String');  % get current data list
-    val = get(handles.panel_datapanel_y_i_input,'Value');  % get current data list
-    currData = str(val,:);
-    currData = split(currData,' ');
-    % how many rows?
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    for i = 1: datan
-        % identify the panel
-        if PlotAdvSetting.panel_i(i) == panel_i
-            if and(strcmp(PlotAdvSetting.y_axis_file(i,:), currData{1}),PlotAdvSetting.y_axis_col(i)==str2num(currData{2}))
-                set(handles.panel_mspec_markerfacecolor_input,'BackgroundColor',c)
-                PlotAdvSetting.marker_face_color{i} = mat2str(c);
-            end
-        end
-    end
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
 
-%% marker edge color
-function callbk_panel_mspec_markeredgeshow_input(source,eventdata)
-    c = uisetcolor(get(handles.panel_mspec_markeredgeshow_input,'BackgroundColor'),handles.selectcolortext);
-    % read current panel
-    panel_i = get(handles.panel_datapanel_set_input,'Value');  % get panel id
-    % read current data
-    str = get(handles.panel_datapanel_y_i_input,'String');  % get current data list
-    val = get(handles.panel_datapanel_y_i_input,'Value');  % get current data list
-    currData = str(val,:);
-    currData = split(currData,' ');
-    % how many rows?
-    [datan, ~] = size(PlotAdvSetting);  % read rows of the setting excel file
-    for i = 1: datan
-        % identify the panel
-        if PlotAdvSetting.panel_i(i) == panel_i
-            if and(strcmp(PlotAdvSetting.y_axis_file(i,:), currData{1}),PlotAdvSetting.y_axis_col(i)==str2num(currData{2}))
-                set(handles.panel_mspec_markeredgeshow_input,'BackgroundColor',c)
-                PlotAdvSetting.marker_edge_color{i} = mat2str(c);
-            end
-        end
+    function callbk_panel_lspec_areaFaceColor_input(source,eventdata)
+        selectColor(source);
     end
-    UpdatePlotPro2DLineTable
-    UpdatePlotPro2DLinePlot
-end
+
+    function callbk_panel_mspec_markerfacecolor_input(source,eventdata)
+        selectColor(source);
+    end
+
+    function callbk_panel_mspec_markeredgeshow_input(source,eventdata)
+        selectColor(source);
+    end
 end

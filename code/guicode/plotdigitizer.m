@@ -363,13 +363,27 @@ classdef plotdigitizer < matlab.apps.AppBase
             if app.RadioXLinear.Value
                 xv = (xmax - xmin)*(x - app.x00)/(app.x01 - app.x00) + xmin;
             else
-                xv = 10^((log10(xmax) - log10(xmin))*(x - app.x00)/(app.x01 - app.x00) + log10(xmin));
+                xv = 10.^((log10(xmax) - log10(xmin))*(x - app.x00)/(app.x01 - app.x00) + log10(xmin));
             end
 
             if app.RadioYLinear.Value
                 yv = (ymax - ymin)*(y - app.y02)/(app.y03 - app.y02) + ymin;
             else
-                yv = 10^((log10(ymax) - log10(ymin))*(log10(y) - log10(app.y02))/(log10(app.y03) - log10(app.y02)) + log10(ymin));
+                yv = 10.^((log10(ymax) - log10(ymin))*(y - app.y02)/(app.y03 - app.y02) + log10(ymin));
+            end
+        end
+
+        function ok = validCalibration(app)
+            xy = [app.x00 app.x01 app.y02 app.y03];
+            limits = [str2double(app.EditXStart.Value),str2double(app.EditXEnd.Value), ...
+                str2double(app.EditYStart.Value),str2double(app.EditYEnd.Value)];
+            ok = isreal(limits) && all(isfinite([xy,limits])) && ...
+                xy(1) ~= xy(2) && xy(3) ~= xy(4) && ...
+                limits(1) ~= limits(2) && limits(3) ~= limits(4) && ...
+                (app.RadioXLinear.Value || all(limits(1:2) > 0)) && ...
+                (app.RadioYLinear.Value || all(limits(3:4) > 0));
+            if ~ok
+                warndlg('Use distinct calibration points and finite, distinct axis limits. Log limits must be positive.');
             end
         end
 
@@ -385,6 +399,7 @@ classdef plotdigitizer < matlab.apps.AppBase
                 end
             end
 
+            app.calibrated = false;
             app.tableData = zeros(0,3);
             app.tableDatai = zeros(0,3);
             app.YYY0 = zeros(0,2);
@@ -420,7 +435,8 @@ classdef plotdigitizer < matlab.apps.AppBase
             line([app.x02, app.x03], [app.y02, app.y03], 'color', 'r');
             hold off;
 
-            app.calibrated = true;
+            app.calibrated = app.validCalibration();
+            if ~app.calibrated, return; end
             app.ButtonCalibrate.Text = app.getLang('dd10','Recalibrate axis');
             app.setStatus(app.getLang('dd09','Now Digitize the point, press RightButton to stop'));
         end
@@ -431,8 +447,7 @@ classdef plotdigitizer < matlab.apps.AppBase
                 warndlg('Please calibrate axis first.');
                 return
             end
-            if abs(app.x01-app.x00) < eps || abs(app.y03-app.y02) < eps
-                warndlg('Invalid axis calibration. Please recalibrate.');
+            if ~app.validCalibration()
                 return
             end
             if ~app.ensureImageFigure()
@@ -515,8 +530,7 @@ classdef plotdigitizer < matlab.apps.AppBase
             if ~app.ensureImageFigure()
                 return
             end
-            if abs(app.x01-app.x00) < eps || abs(app.y03-app.y02) < eps
-                warndlg('Invalid axis calibration. Please recalibrate.');
+            if ~app.validCalibration()
                 return
             end
 
@@ -564,7 +578,7 @@ classdef plotdigitizer < matlab.apps.AppBase
                     continue
                 end
 
-                [xv,yv] = app.convertPixelBatchToValue(pts(:,1),pts(:,2));
+                [xv,yv] = app.convertPixelToValue(double(pts(:,1)),double(pts(:,2)));
                 n0 = size(app.tableData,1);
                 nNew = size(pts,1);
                 idx = (n0+1:n0+nNew)';
@@ -887,28 +901,6 @@ classdef plotdigitizer < matlab.apps.AppBase
                 end
             end
             pts = pts(keep,:);
-        end
-
-        function [xv,yv] = convertPixelBatchToValue(app, x, y)
-            xmin = str2double(app.EditXStart.Value);
-            xmax = str2double(app.EditXEnd.Value);
-            ymin = str2double(app.EditYStart.Value);
-            ymax = str2double(app.EditYEnd.Value);
-
-            x = double(x(:));
-            y = double(y(:));
-
-            if app.RadioXLinear.Value
-                xv = (xmax - xmin)*(x - app.x00)/(app.x01 - app.x00) + xmin;
-            else
-                xv = 10.^((log10(xmax) - log10(xmin))*(x - app.x00)/(app.x01 - app.x00) + log10(xmin));
-            end
-
-            if app.RadioYLinear.Value
-                yv = (ymax - ymin)*(y - app.y02)/(app.y03 - app.y02) + ymin;
-            else
-                yv = 10.^((log10(ymax) - log10(ymin))*(log10(y) - log10(app.y02))/(log10(app.y03) - log10(app.y02)) + log10(ymin));
-            end
         end
 
         function refreshMainListbox(app)

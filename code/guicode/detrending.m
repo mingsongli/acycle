@@ -34,11 +34,11 @@ end
 app.xmin = min(app.current_data(:,1));
 app.xmax = max(app.current_data(:,1));
 app.xrange = app.xmax - app.xmin;
-if ~isfinite(app.xrange) || app.xrange <= 0
-    app.xrange = 1;
+if ~isreal(app.xrange) || ~isfinite(app.xrange) || app.xrange <= 0
+    error('Acycle:Detrending:InvalidCoordinateRange', ...
+        'Detrending requires a finite, positive coordinate range.');
 end
 app.smooth_win = 0.35;
-app.prewhiten_win = app.xrange * app.smooth_win;
 app.poly_order = 3;
 
 app.trendFig = [];
@@ -75,7 +75,7 @@ end
         app.EPercent = uieditfield(app.PDetrend,'text','BackgroundColor','white','ValueChangedFcn',@(~,~)onPercentChanged());
         app.LPercent = uilabel(app.PDetrend,'Text','%','BackgroundColor',app.bg);
         app.BBest = uibutton(app.PDetrend,'push','Text','best','ButtonPushedFcn',@(~,~)onBest());
-        app.SSlider = uislider(app.PDetrend,'Limits',[0.01 0.99],'ValueChangedFcn',@(~,~)onSlider());
+        app.SSlider = uislider(app.PDetrend,'Limits',[0 1],'ValueChangedFcn',@(~,~)onSlider());
         app.SSlider.MajorTicks = [];
         app.SSlider.MinorTicks = [];
 
@@ -152,25 +152,33 @@ end
 
     function onWindowChanged()
         v = str2double(app.EWindow.Value);
-        if ~isfinite(v), return; end
-        app.prewhiten_win = v;
-        app.smooth_win = max(0.01, min(0.99, v / app.xrange));
-        updateWindowControls();
-        updateTrendFigure();
+        applyWindowFraction(v / app.xrange);
     end
 
     function onPercentChanged()
         v = str2double(app.EPercent.Value);
-        if ~isfinite(v), return; end
-        app.smooth_win = max(0.01, min(0.99, v/100));
-        app.prewhiten_win = app.xrange * app.smooth_win;
-        updateWindowControls();
-        updateTrendFigure();
+        applyWindowFraction(v/100);
     end
 
     function onSlider()
-        app.smooth_win = max(0.01, min(0.99, app.SSlider.Value));
-        app.prewhiten_win = app.xrange * app.smooth_win;
+        fraction = app.SSlider.Value;
+        if fraction == 0
+            fraction = 1/size(app.current_data,1);
+        end
+        applyWindowFraction(fraction);
+    end
+
+    function applyWindowFraction(fraction)
+        if ~(isreal(fraction) && isfinite(fraction) && ...
+                fraction > 0 && fraction <= 1+32*eps(1))
+            updateWindowControls();
+            uialert(app.UIFigure,sprintf( ...
+                'Choose a window greater than 0 and no greater than %.15g (100%% of the coordinate range).', ...
+                app.xrange),'Acycle: detrending');
+            return;
+        end
+        % Allow the displayed coordinate range to be re-entered at 100%.
+        app.smooth_win = min(fraction,1);
         updateWindowControls();
         updateTrendFigure();
     end
@@ -180,10 +188,7 @@ end
             t = app.current_data(:,1);
             y = app.current_data(:,2);
             [bestSpan,~,~] = smoothbestSpanRand(t,y,'lowess',100,1);
-            app.smooth_win = max(0.01,min(0.99,bestSpan));
-            app.prewhiten_win = app.xrange * app.smooth_win;
-            updateWindowControls();
-            updateTrendFigure();
+            applyWindowFraction(bestSpan);
         catch ME
             uialert(app.UIFigure,ME.message,'Acycle: detrending');
         end
@@ -242,8 +247,8 @@ end
     end
 
     function updateWindowControls()
-        app.EWindow.Value = num2str(app.prewhiten_win);
-        app.EPercent.Value = num2str(app.smooth_win*100);
+        app.EWindow.Value = sprintf('%.15g',app.smooth_win*app.xrange);
+        app.EPercent.Value = sprintf('%.15g',app.smooth_win*100);
         app.SSlider.Value = app.smooth_win;
     end
 
@@ -273,7 +278,12 @@ end
         datax = app.current_data(:,1);
         datay = app.current_data(:,2);
         npts = numel(datax);
-        win = app.smooth_win * (max(datax)-min(datax));
+        win = app.smooth_win * app.xrange;
+        smoothSpan = app.smooth_win;
+        if smoothSpan == 1
+            % SMOOTH interprets 1 as one sample, not the full record.
+            smoothSpan = npts;
+        end
         if isempty(app.trendFig) || ~isgraphics(app.trendFig)
             app.trendFig = figure('Color','white');
         else
@@ -327,7 +337,7 @@ end
             detr.polyNTrend = l;
         end
         if app.CLowess.Value
-            l = smooth(datax,datay,app.smooth_win,'lowess');
+            l = smooth(datax,datay,smoothSpan,'lowess');
             plot(datax,l,'-g','LineWidth',2);
             datalowess = l;
             names{end+1} = langText('Fitting22','LOWESS'); %#ok<AGROW>
@@ -335,7 +345,7 @@ end
             detr.lowessTrend = l;
         end
         if app.CRlowess.Value
-            l = smooth(datax,datay,app.smooth_win,'rlowess');
+            l = smooth(datax,datay,smoothSpan,'rlowess');
             plot(datax,l,':b','LineWidth',2);
             datarlowess = l;
             names{end+1} = langText('Fitting19','rLOWESS'); %#ok<AGROW>
@@ -343,7 +353,7 @@ end
             detr.rlowessTrend = l;
         end
         if app.CLoess.Value
-            l = smooth(datax,datay,app.smooth_win,'loess');
+            l = smooth(datax,datay,smoothSpan,'loess');
             plot(datax,l,'--r','LineWidth',2);
             dataloess = l;
             names{end+1} = langText('Fitting20','LOESS'); %#ok<AGROW>
@@ -351,7 +361,7 @@ end
             detr.loessTrend = l;
         end
         if app.CRloess.Value
-            l = smooth(datax,datay,app.smooth_win,'rloess');
+            l = smooth(datax,datay,smoothSpan,'rloess');
             plot(datax,l,'--m','LineWidth',2);
             datarloess = l;
             names{end+1} = langText('Fitting21','rLOESS'); %#ok<AGROW>
@@ -453,7 +463,7 @@ end
         new_data = [current_data1,current_data2];
         current_trend = [current_data1,trend];
         [~,dat_name,ext] = fileparts(app.data_name);
-        win = app.prewhiten_win;
+        win = app.smooth_win * app.xrange;
         if nametype == 1
             name1 = [dat_name,'-',num2str(win),'-',prewhiten_s,ext];
             name2 = [dat_name,'-',num2str(win),'-',prewhiten_s,'trend',ext];

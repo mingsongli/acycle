@@ -225,7 +225,8 @@ classdef ft < matlab.apps.AppBase
                 'Value','Butter','FontSize',app.UIFontSize,'ValueChangedFcn',@(~,~)app.onHighLowChanged());
 
             app.ButtonSave = uibutton(app.UIFigure,'push','Text','Save Data', ...
-                'FontSize',app.UIFontSize+2,'ButtonPushedFcn',@(~,~)app.onSave());
+                'Enable','off','FontSize',app.UIFontSize+2, ...
+                'ButtonPushedFcn',@(~,~)app.onSave());
 
             app.LabelSpec = uilabel(app.UIFigure,'Text','FFT & 2π MTM','BackgroundColor',app.UIBg, ...
                 'FontSize',app.UIFontSize+1,'HorizontalAlignment','center');
@@ -428,6 +429,7 @@ classdef ft < matlab.apps.AppBase
         end
 
         function updateBandpassPreview(app)
+            app.invalidateFilterResult();
             app.DropHLFilter.Value = 'Butter';
 
             data = app.current_data;
@@ -438,9 +440,9 @@ classdef ft < matlab.apps.AppBase
 
             flow = str2double(app.EditFlow.Value);
             fhigh = str2double(app.EditFhigh.Value);
-            if any(~isfinite([flow,fhigh]))
+            if ~isreal([flow,fhigh]) || any(~isfinite([flow,fhigh]))
                 uialert(app.UIFigure, ...
-                    'Band frequencies must be finite numbers.', ...
+                    'Band frequencies must be finite real numbers.', ...
                     'Invalid frequency band');
                 return
             end
@@ -450,6 +452,17 @@ classdef ft < matlab.apps.AppBase
                      'Nyquist (%.17g).'],nyquist), ...
                     'Invalid frequency band');
                 return
+            end
+            app.filter = app.DropBandFilter.Value;
+            if strcmp(app.filter,'Taner-Hilbert')
+                exponent = str2double(app.EditTaner.Value);
+                if ~(isreal(exponent) && isfinite(exponent) && ...
+                        exponent > 0 && exponent <= 20)
+                    uialert(app.UIFigure, ...
+                        'Taner roll-off exponent must be real and lie in (0,20].', ...
+                        'Invalid Taner roll-off');
+                    return
+                end
             end
             fc = (flow + fhigh)/2;
             flch = [flow fc fhigh];
@@ -467,7 +480,6 @@ classdef ft < matlab.apps.AppBase
             f = app.f_fft; P1 = app.P1;
             plot(app.AxesTop, f, P1, 'Color', [0.2 0.65 0.95]); hold(app.AxesTop,'on');
 
-            app.filter = app.DropBandFilter.Value;
             add_list = '';
             data_filterout = [];
 
@@ -485,14 +497,6 @@ classdef ft < matlab.apps.AppBase
                 add_list = [app.dat_name,'-Gau-flow-',num2str(flch(1)),'-fhigh-',num2str(flch(3)),'.txt'];
 
             elseif strcmp(app.filter,'Taner-Hilbert')
-                exponent = str2double(app.EditTaner.Value);
-                if ~(isfinite(exponent) && exponent > 0 && exponent <= 20)
-                    hold(app.AxesTop,'off');
-                    uialert(app.UIFigure, ...
-                        'Taner roll-off exponent must lie in (0,20].', ...
-                        'Invalid Taner roll-off');
-                    return
-                end
                 [filtered,~] = acycleBandpassFilter(data,struct( ...
                     'method','taner_hilbert', ...
                     'lower_frequency',flow, ...
@@ -535,11 +539,11 @@ classdef ft < matlab.apps.AppBase
             hold(app.AxesTop,'off');
 
             xlim(app.AxesBottom,[app.x_1 app.x_2]);
-            app.add_list = add_list;
-            app.data_filterout = data_filterout;
+            app.setFilterResult(add_list,data_filterout);
         end
 
         function updateHighLowPreview(app)
+            app.invalidateFilterResult();
             app.DropBandFilter.Value = 'Gaussian';
             app.LabelRoll.Visible = 'off';
             app.EditTaner.Visible = 'off';
@@ -554,6 +558,18 @@ classdef ft < matlab.apps.AppBase
             nyquist = 1/(2*dt);
             rayleigh = 1/(dt*L);
 
+            f11 = str2double(app.EditPass1.Value);
+            f12 = str2double(app.EditPass2.Value);
+            if ~(isreal(f11) && isfinite(f11) && f11 > 0 && f11 < nyquist) || ...
+                    (app.RadioStop.Value && ~(isreal(f12) && isfinite(f12) && ...
+                    f12 > 0 && f12 < nyquist && f12 ~= f11))
+                uialert(app.UIFigure,sprintf( ...
+                    ['Cutoff frequencies must be real, finite, positive and below ', ...
+                     'Nyquist (%.17g). Bandstop requires two distinct cutoffs.'], ...
+                    nyquist),'Invalid cutoff frequency');
+                return
+            end
+
             x1 = str2double(app.EditXmin.Value);
             x2 = str2double(app.EditXmax.Value);
             y1 = str2double(app.EditYmin.Value);
@@ -563,10 +579,6 @@ classdef ft < matlab.apps.AppBase
             end
 
             plot(app.AxesTop, app.f_fft, app.P1, 'Color',[0.2 0.65 0.95]); hold(app.AxesTop,'on');
-
-            f11 = str2double(app.EditPass1.Value);
-            f12 = str2double(app.EditPass2.Value);
-            if isnan(f11), hold(app.AxesTop,'off'); return; end
 
             if app.RadioHigh.Value
                 passtype = 'highpassiir';
@@ -580,7 +592,6 @@ classdef ft < matlab.apps.AppBase
                 plot(app.AxesTop,[0 f11],[y2 y2],'r-');
             else
                 passtype = 'bandstopiir';
-                if isnan(f12), hold(app.AxesTop,'off'); return; end
                 ff = sort([f11 f12]);
                 f11 = ff(1); f12 = ff(2);
                 flow = f11/nyquist; fhigh = f12/nyquist;
@@ -624,12 +635,26 @@ classdef ft < matlab.apps.AppBase
             end
 
             yb = filtfilt(d,datax);
-            app.data_filterout = [time,yb];
-            app.add_list = add_list;
+            app.setFilterResult(add_list,[time,yb]);
+        end
+
+        function invalidateFilterResult(app)
+            % Any invalid or failed preview must leave no result to save.
+            app.ButtonSave.Enable = 'off';
+            app.add_list = '';
+            app.data_filterout = zeros(0,2);
+        end
+
+        function setFilterResult(app,filename,result)
+            if ~isempty(filename) && ~isempty(result)
+                app.add_list = filename;
+                app.data_filterout = result;
+                app.ButtonSave.Enable = 'on';
+            end
         end
 
         function onSave(app)
-            if isempty(app.add_list)
+            if isempty(app.add_list) || isempty(app.data_filterout)
                 errordlg(app.getLang('ft16','Select filtering method'));
                 return
             end

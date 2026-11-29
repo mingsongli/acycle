@@ -26,6 +26,8 @@ end
         app.acfigmain = getFieldDefault(ctx,'acfigmain',[]);
 
         app.xfixed = false;
+        app.previewInputs = {};
+        app.previewFilename = '';
         app.mode = "poly"; % poly | harmonic | white | red
         app.whiteDist = "normal"; % normal | uniform
 
@@ -329,7 +331,10 @@ end
         end
 
         function regenerate(~,~)
+            app.previewInputs = {};
+            app.BtnSave.Enable = 'off';
             try
+                inputs = previewInputValues();
                 if app.xfixed
                     x = app.x;
                 else
@@ -346,7 +351,6 @@ end
                     if isempty(x)
                         x = [x1;x2];
                     end
-                    app.x = x;
                 end
 
                 setPolyFieldEnableByDegree();
@@ -365,7 +369,7 @@ end
                     Ph = asNum(app.HPh.Value,0);
                     B = asNum(app.HB.Value,0);
                     if T == 0
-                        T = 100;
+                        error('Acycle:SignalGenerator:InvalidPeriod','The harmonic period must be nonzero.');
                     end
                     y = A * sin(2*pi./T.*x + Ph) + B;
                 elseif app.mode == "white"
@@ -383,14 +387,17 @@ end
                     y = sigma * zscore(localRedNoise(alpha,length(x))) + mu;
                 end
 
-                app.x = x;
-                app.y = y;
-
+                filename = makeFileName();
                 cla(app.UIAxes);
                 plot(app.UIAxes,x,y,'r-o','MarkerFaceColor','none','LineWidth',1);
                 xlim(app.UIAxes,[min(x) max(x)]);
                 xlabel(app.UIAxes,'x');
                 ylabel(app.UIAxes,'y');
+                app.x = x;
+                app.y = y;
+                app.previewFilename = filename;
+                app.previewInputs = inputs;
+                app.BtnSave.Enable = 'on';
                 drawnow limitrate;
             catch ME
                 uialert(app.UIFigure,ME.message,'Line Generator Error');
@@ -399,10 +406,14 @@ end
 
         function saveData(~,~)
             try
-                regenerate();
-                [filename, fileOut] = makeFileName();
+                if isempty(app.previewInputs) || ~isequal(app.previewInputs,previewInputValues())
+                    error('Acycle:SignalGenerator:StalePreview', ...
+                        'Apply the parameter changes and check the preview before saving.');
+                end
+                filename = app.previewFilename;
 
                 oldDir = pwd;
+                restoreDir = onCleanup(@()cd(oldDir)); %#ok<NASGU>
                 outDir = getAcPwdPath(oldDir);
                 cd(outDir);
                 dlmwrite(filename, [app.x,app.y], 'delimiter', ' ', 'precision', 9);
@@ -413,15 +424,23 @@ end
                     figure(app.acfigmain);
                 end
 
-                cd(oldDir);
                 disp('Generated data:');
-                disp(fileOut);
+                disp(filename);
             catch ME
                 uialert(app.UIFigure,ME.message,'Save Error');
             end
         end
 
-        function [name, shown] = makeFileName()
+        function values = previewInputValues()
+            % The filename alone does not identify all generation parameters.
+            fields = [app.EFrom app.ETo app.EStep app.PB app.PA1 app.PA2 app.PA3 app.PA4 ...
+                app.PA5 app.PA6 app.PA7 app.PA8 app.HA app.HT app.HPh app.HB ...
+                app.EMean app.EStd app.HiddenAlpha];
+            values = [{app.ModeGroup.SelectedObject,app.DistGroup.SelectedObject,app.DropPoly.Value}, ...
+                arrayfun(@(h)h.Value,fields,'UniformOutput',false)];
+        end
+
+        function name = makeFileName()
             if app.mode == "harmonic"
                 A = asNum(app.HA.Value,1);
                 T = asNum(app.HT.Value,100);
@@ -455,7 +474,6 @@ end
                 alpha = asNum(app.HiddenAlpha.Value,0.5);
                 name = ['SigGen-rednoise-',num2str(sigma),'std-',num2str(mu),'mean-',num2str(alpha),'alpha.txt'];
             end
-            shown = name;
         end
 
         function refreshMainListbox()

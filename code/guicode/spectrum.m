@@ -26,6 +26,7 @@ end
             ctx,'main_unit_selection',0);
         app.method = "Multi-taper method";
         app.activeMethod = "";
+        app.paddingCustomized = false;
         app.nyquist = estimateNyquist(app.data);
         app.isUneven = acycleSamplingIsUneven(app.data(:,1));
         app.mtmNoiseState = struct('Robust',true,'Classic',false, ...
@@ -73,18 +74,20 @@ end
         app.RBPadMultiplier = uiradiobutton(app.BGPad,'Text','', ...
             'Tag','spectrumPaddingMultiplierRadio');
         app.RBPadExact = uiradiobutton(app.BGPad,'Text','', ...
-            'Value',true,'Tag','spectrumPaddingExactRadio');
+            'Tag','spectrumPaddingExactRadio');
         app.LblZero = uilabel(app.PanelMethod,'Text',localizedText( ...
             'spectral04','Zeropadding'),'BackgroundColor',bg);
         app.EditPadMultiplier = uieditfield(app.PanelMethod,'text','Value','5', ...
-            'Enable','off','Tag','spectrumPaddingMultiplierField');
+            'Tag','spectrumPaddingMultiplierField', ...
+            'ValueChangedFcn',@(~,~)onPadModeChanged(true));
         app.LblMul = uilabel(app.PanelMethod,'Text','x','BackgroundColor',bg);
         app.EditPadExact = uieditfield(app.PanelMethod,'text', ...
             'Value',num2str(size(app.data,1)), ...
-            'Tag','spectrumPaddingExactField');
+            'Tag','spectrumPaddingExactField', ...
+            'ValueChangedFcn',@(~,~)onPadModeChanged(true));
 
         app.BGNW.SelectionChangedFcn = @(~,~)onNwModeChanged();
-        app.BGPad.SelectionChangedFcn = @(~,~)onPadModeChanged();
+        app.BGPad.SelectionChangedFcn = @(~,~)onPadModeChanged(true);
 
         app.PanelPlot = uipanel(app.UIFigure,'Title',localizedText( ...
             'spectral12','Plot: max frequency & Y'),'BackgroundColor',bg);
@@ -168,7 +171,6 @@ end
         doLayout();
         onMethodChanged();
         onNwModeChanged();
-        onPadModeChanged();
         onFmaxModeChanged();
         restackUI();
 
@@ -317,6 +319,14 @@ end
                 app.CkSWA.Visible = 'off';
             end
             app.activeMethod = app.method;
+            if ~app.paddingCustomized
+                if isMtm
+                    app.BGPad.SelectedObject = app.RBPadMultiplier;
+                else
+                    app.BGPad.SelectedObject = app.RBPadExact;
+                end
+            end
+            onPadModeChanged();
             if isMtm
                 onNwModeChanged();
             end
@@ -363,7 +373,10 @@ end
             app.EditNW.Enable = ternary(isMtm && isCustom,'on','off');
         end
 
-        function onPadModeChanged()
+        function onPadModeChanged(byUser)
+            if nargin > 0 && byUser
+                app.paddingCustomized = true;
+            end
             app.EditPadMultiplier.Enable = ternary( ...
                 app.BGPad.SelectedObject == app.RBPadMultiplier,'on','off');
             app.EditPadExact.Enable = ternary(app.BGPad.SelectedObject == app.RBPadExact,'on','off');
@@ -454,6 +467,8 @@ end
                 robustFitModel = NaN;
                 robustBiasCorrection = NaN;
                 robustFitMaximum = NaN;
+                robustRho = NaN;
+                robustS0 = NaN;
                 useRobustAr1 = app.CkRobust.Value && ...
                     (contains(lower(method),'multi') || ...
                     contains(lower(method),'lomb'));
@@ -505,10 +520,9 @@ end
                     % change full-spectrum fits or saved output.
                     calculationMaximum = max(app.nyquist,fmax);
                 end
-                [fFull,pFull] = computeSpectrum( ...
+                [fFull,pFull,spectrumDof] = computeSpectrum( ...
                     method,y,x,dt,nw,nfft,calculationMaximum);
-                keep = isfinite(fFull) & isfinite(pFull) & ...
-                    (fFull >= fmin) & (fFull <= fmax);
+                keep = isfinite(pFull) & frequencyInBand(fFull,fmin,fmax);
                 plottable = keep;
                 if app.CkXPeriod.Value || app.CkLogF.Value
                     plottable = plottable & fFull > 0;
@@ -558,9 +572,9 @@ end
                             y,dt,nw,nfft,robustFitModel, ...
                             robustSmoothingFraction, ...
                             min(fmax,app.nyquist),0, ...
-                            robustFitMaximum); %#ok<ASGLU>
-                        rr0 = redconfAR1(:,1) >= fmin & redconfAR1(:,1) <= fmax;
-                        rr = redconfML96(:,1) >= fmin & redconfML96(:,1) <= fmax;
+                            robustFitMaximum,true);
+                        rr0 = frequencyInBand(redconfAR1(:,1),fmin,fmax);
+                        rr = frequencyInBand(redconfML96(:,1),fmin,fmax);
                         plotFrequencySeries(ax,redconfAR1(rr0,1),redconfAR1(rr0,3),fmin,fmax, ...
                             'm-.','LineWidth',1.0,'DisplayName', ...
                             smoothingLegend(robustSmoothingFraction));
@@ -568,7 +582,15 @@ end
                         plotFrequencySeries(ax,redconfML96(rr,1),redconfML96(rr,4),fmin,fmax,'r-','LineWidth',0.9,'DisplayName','Robust 90%');
                         plotFrequencySeries(ax,redconfML96(rr,1),redconfML96(rr,5),fmin,fmax,'r--','LineWidth',1.4,'DisplayName','Robust 95%');
                         plotFrequencySeries(ax,redconfML96(rr,1),redconfML96(rr,6),fmin,fmax,'b-.','LineWidth',1.0,'DisplayName','Robust 99%');
-                        plotCount = plotCount + 5;
+                        plotFrequencySeries(ax,redconfML96(rr,1),redconfML96(rr,7),fmin,fmax,'g--','LineWidth',1.0,'DisplayName','Robust 99.9%');
+                        plotCount = plotCount + 6;
+                        robustRho = rhoM;
+                        robustS0 = s0M;
+                        title(ax,sprintf('%.6g%s-MTM Robust AR(1): %s = %.6g, S0 = %.6g', ...
+                            nw,char(960),char(961),robustRho,robustS0), ...
+                            'Interpreter','none');
+                        setappdata(fig,'SpectrumRobustRho',robustRho);
+                        setappdata(fig,'SpectrumRobustS0',robustS0);
                         robustOutput = redconfML96;
                         robustSmoothOutput = redconfAR1(:,[1 3]);
                         producedRobust = true;
@@ -579,7 +601,7 @@ end
                     try
                         [pR,fR,pth] = plomb_robustar1( ...
                             y,x+abs(min(x)),fmax,robustSmoothingFraction,0);
-                        rr = fR >= fmin & fR <= fmax;
+                        rr = frequencyInBand(fR,fmin,fmax);
                         plotFrequencySeries(ax,fR(rr),pth(2,rr),fmin,fmax,'k-','LineWidth',1.8,'DisplayName','Robust AR(1)');
                         plotFrequencySeries(ax,fR(rr),pth(3,rr),fmin,fmax,'r-','LineWidth',0.9,'DisplayName','Robust 90%');
                         plotFrequencySeries(ax,fR(rr),pth(4,rr),fmin,fmax,'r--','LineWidth',1.4,'DisplayName','Robust 95%');
@@ -598,8 +620,8 @@ end
                     if contains(lower(method),'multi')
                         try
                             [fc,pClassic,theo,c90,c95,c99,c999] = ...
-                                redconfchi2(y,nw,dt,nfft,2);
-                            cc = fc >= fmin & fc <= fmax;
+                                redconfchi2(y,nw,dt,nfft,2,true);
+                            cc = frequencyInBand(fc,fmin,fmax);
                             plotFrequencySeries(ax,fc(cc),theo(cc),fmin,fmax,'k-','LineWidth',1.8,'DisplayName','Classic AR(1)');
                             plotFrequencySeries(ax,fc(cc),c90(cc),fmin,fmax,'r-','LineWidth',0.9,'DisplayName','Classic 90%');
                             plotFrequencySeries(ax,fc(cc),c95(cc),fmin,fmax,'r--','LineWidth',1.4,'DisplayName','Classic 95%');
@@ -616,7 +638,7 @@ end
                         try
                             [fc,pClassic,theo,c90,c95,c99,c999] = ...
                                 redconfchi2(y,1,dt,nfft,1);
-                            cc = fc >= fmin & fc <= fmax;
+                            cc = frequencyInBand(fc,fmin,fmax);
                             plotFrequencySeries(ax,fc(cc),theo(cc),fmin,fmax,'k-','LineWidth',1.8,'DisplayName','Classic AR(1)');
                             plotFrequencySeries(ax,fc(cc),c90(cc),fmin,fmax,'r-','LineWidth',0.9,'DisplayName','Classic 90%');
                             plotFrequencySeries(ax,fc(cc),c95(cc),fmin,fmax,'r--','LineWidth',1.4,'DisplayName','Classic 95%');
@@ -636,7 +658,7 @@ end
                             [pLS,fLS,pth] = plomb( ...
                                 y,x+abs(min(x)),calculationMaximum, ...
                                 'Pd',pd);
-                            rr = fLS >= fmin & fLS <= fmax;
+                            rr = frequencyInBand(fLS,fmin,fmax);
                             if any(rr)
                                 fr = fLS(rr);
                                 plotFrequencySeries(ax,fr,pth(1)+0*fr,fmin,fmax,'r-','LineWidth',0.9,'DisplayName','White noise 50%');
@@ -656,9 +678,8 @@ end
 
                 if app.CkPL.Value
                     try
-                        dof = spectrumConfidenceDegreesOfFreedom(method,nw);
                         [pl,loc90,loc95,loc99,g90,g95,g99] = ...
-                            powerLawLevels(fFull,pFull,dof,numel(y)/2);
+                            powerLawLevels(fFull,pFull,spectrumDof,numel(y)/2);
                         plOutput = [fFull,pFull,pl,loc90,loc95,loc99, ...
                             g90,g95,g99];
                         plotModelLevels(ax,fFull,pl,loc90,loc95,loc99, ...
@@ -671,10 +692,9 @@ end
 
                 if app.CkBPL.Value
                     try
-                        dof = spectrumConfidenceDegreesOfFreedom(method,nw);
                         [bpl,loc90,loc95,loc99,g90,g95,g99] = ...
                             bendingPowerLawLevels( ...
-                            fFull,pFull,dof,numel(y)/2);
+                            fFull,pFull,spectrumDof,numel(y)/2);
                         bplOutput = [fFull,pFull,bpl,loc90,loc95,loc99, ...
                             g90,g95,g99];
                         plotModelLevels(ax,fFull,bpl,loc90,loc95,loc99, ...
@@ -693,8 +713,7 @@ end
                         freq = freq(:); ftest = ftest(:); fsig = fsig(:);
                         Amp = Amp(:); Faz = Faz(:); Sig = Sig(:);
                         Noi = Noi(:); dof = dof(:);
-                        oneSided = isfinite(freq) & freq >= 0 & ...
-                            freq <= app.nyquist;
+                        oneSided = frequencyInBand(freq,0,app.nyquist);
                         freq = freq(oneSided); ftest = ftest(oneSided);
                         fsig = fsig(oneSided); Amp = Amp(oneSided);
                         Faz = Faz(oneSided); Sig = Sig(oneSided);
@@ -750,7 +769,7 @@ end
                         padtimes = nfft/numel(y);
                         outSWA = runSpectralSwa([x y],nw,padtimes);
                         fx = outSWA(:,1);
-                        rr = fx >= fmin & fx <= fmax;
+                        rr = frequencyInBand(fx,fmin,fmax);
                         if any(rr)
                             swaOpts = struct('selected',[1 3:10]);
                             swaUsePeriod = app.CkXPeriod.Value;
@@ -801,7 +820,7 @@ end
                     [dataFile,pdfFile,ftestPdfFile,ftestDiagnosticsPdfFile, ...
                         swaPdfFile,paramFile,runSuffix] = spectrumOutputNames( ...
                         outdir,name);
-                    writematrix(out,dataFile,'Delimiter','tab');
+                    writeSpectrumText(out,dataFile);
                     saveFigurePdf(fig,pdfFile);
                     if hasFtestPdf
                         saveFigurePdf(figFtest,ftestPdfFile);
@@ -828,6 +847,7 @@ end
                     saveSpectrumParameterTable(paramFile,method,nw,nfft, ...
                         fmin,fmax,robustSmoothingFraction,robustFitModel, ...
                         robustBiasCorrection,robustFitMaximum, ...
+                        robustRho,robustS0, ...
                         producedRobust,producedClassic,producedSwa, ...
                         ~isempty(plOutput),~isempty(bplOutput), ...
                         ~isempty(ftestOutput));
@@ -1019,7 +1039,7 @@ end
             mkdir(cleanupDir);
             cleanup = onCleanup(@()restoreAfterSwa(oldDir,cleanupDir));
             cd(cleanupDir);
-            outputdata = spectralswafdr(dataForSwa,'mtm',nw,padtimes,0);
+            outputdata = spectralswafdr(dataForSwa,'mtm',nw,padtimes,0,true);
         end
 
         function restoreAfterSwa(oldDir,cleanupDir)
@@ -1137,25 +1157,27 @@ end
             end
         end
 
+        function writeSpectrumText(data,filename)
+            % Retain v2.8's nine significant digits in exported text only.
+            dlmwrite(filename,data,'delimiter','\t','precision',9);
+        end
+
         function writeFtestOutputs(outdir,name,suffix,data)
-            writematrix(data(:,[1 2]),fullfile(outdir,sprintf( ...
-                '%s-spectrum-Ftest-%s.txt',name,suffix)),'Delimiter','tab');
-            writematrix(data(:,[1 3]),fullfile(outdir,sprintf( ...
-                '%s-spectrum-Fsig-%s.txt',name,suffix)),'Delimiter','tab');
-            writematrix(data(:,[1 4]),fullfile(outdir,sprintf( ...
-                '%s-spectrum-amplitude-%s.txt',name,suffix)),'Delimiter','tab');
-            writematrix(data(:,[1 5:8]),fullfile(outdir,sprintf( ...
-                '%s-spectrum-phase-signal-noise-dof-%s.txt',name,suffix)), ...
-                'Delimiter','tab');
+            writeSpectrumText(data(:,[1 2]),fullfile(outdir,sprintf( ...
+                '%s-spectrum-Ftest-%s.txt',name,suffix)));
+            writeSpectrumText(data(:,[1 3]),fullfile(outdir,sprintf( ...
+                '%s-spectrum-Fsig-%s.txt',name,suffix)));
+            writeSpectrumText(data(:,[1 4]),fullfile(outdir,sprintf( ...
+                '%s-spectrum-amplitude-%s.txt',name,suffix)));
+            writeSpectrumText(data(:,[1 5:8]),fullfile(outdir,sprintf( ...
+                '%s-spectrum-phase-signal-noise-dof-%s.txt',name,suffix)));
         end
 
         function writeModelOutputs(outdir,name,suffix,modelName,data)
-            writematrix(data(:,1:6),fullfile(outdir,sprintf( ...
-                '%s-spectrum-%s-local-%s.txt',name,modelName,suffix)), ...
-                'Delimiter','tab');
-            writematrix(data(:,[1:3 7:9]),fullfile(outdir,sprintf( ...
-                '%s-spectrum-%s-global-%s.txt',name,modelName,suffix)), ...
-                'Delimiter','tab');
+            writeSpectrumText(data(:,1:6),fullfile(outdir,sprintf( ...
+                '%s-spectrum-%s-local-%s.txt',name,modelName,suffix)));
+            writeSpectrumText(data(:,[1:3 7:9]),fullfile(outdir,sprintf( ...
+                '%s-spectrum-%s-global-%s.txt',name,modelName,suffix)));
         end
 
         function writeNoiseOutputs(outdir,name,suffix,method, ...
@@ -1166,14 +1188,13 @@ end
                 else
                     robustLabel = 'Lomb-RobustAR1';
                 end
-                writematrix(robust,fullfile(outdir,sprintf( ...
-                    '%s-spectrum-%s-%s.txt',name,robustLabel,suffix)), ...
-                    'Delimiter','tab');
+                writeSpectrumText(robust,fullfile(outdir,sprintf( ...
+                    '%s-spectrum-%s-%s.txt',name,robustLabel,suffix)));
             end
             if ~isempty(robustSmooth)
-                writematrix(robustSmooth,fullfile(outdir,sprintf( ...
+                writeSpectrumText(robustSmooth,fullfile(outdir,sprintf( ...
                     '%s-spectrum-MTM-RobustAR1-median-%s.txt', ...
-                    name,suffix)),'Delimiter','tab');
+                    name,suffix)));
             end
             if ~isempty(classic)
                 if contains(lower(method),'multi')
@@ -1181,28 +1202,25 @@ end
                 else
                     classicLabel = 'Periodogram-ClassicAR1';
                 end
-                writematrix(classic,fullfile(outdir,sprintf( ...
-                    '%s-spectrum-%s-%s.txt',name,classicLabel,suffix)), ...
-                    'Delimiter','tab');
+                writeSpectrumText(classic,fullfile(outdir,sprintf( ...
+                    '%s-spectrum-%s-%s.txt',name,classicLabel,suffix)));
             end
             if ~isempty(lombWhite)
-                writematrix(lombWhite,fullfile(outdir,sprintf( ...
-                    '%s-spectrum-Lomb-white-noise-%s.txt',name,suffix)), ...
-                    'Delimiter','tab');
+                writeSpectrumText(lombWhite,fullfile(outdir,sprintf( ...
+                    '%s-spectrum-Lomb-white-noise-%s.txt',name,suffix)));
             end
             if ~isempty(swa)
-                writematrix(swa(:,1:8),fullfile(outdir,sprintf( ...
-                    '%s-spectrum-MTM-SWA-Chi2-%s.txt',name,suffix)), ...
-                    'Delimiter','tab');
-                writematrix(swa(:,[1:3 9:13]),fullfile(outdir,sprintf( ...
-                    '%s-spectrum-MTM-SWA-FDR-%s.txt',name,suffix)), ...
-                    'Delimiter','tab');
+                writeSpectrumText(swa(:,1:8),fullfile(outdir,sprintf( ...
+                    '%s-spectrum-MTM-SWA-Chi2-%s.txt',name,suffix)));
+                writeSpectrumText(swa(:,[1:3 9:13]),fullfile(outdir,sprintf( ...
+                    '%s-spectrum-MTM-SWA-FDR-%s.txt',name,suffix)));
             end
         end
 
         function saveSpectrumParameterTable(paramFile,method,nw,nfft, ...
                 fmin,fmax,robustSmoothingFraction,robustFitModel, ...
                 robustBiasCorrection,robustFitMaximum, ...
+                robustRho,robustS0, ...
                 producedRobust,producedClassic,producedSwa, ...
                 producedPl,producedBpl,producedFtest)
             inputName = getDataName(ctx);
@@ -1239,6 +1257,10 @@ end
                 spectrumNoiseOutputName(producedRobust, ...
                 producedClassic,producedSwa,producedPl, ...
                 producedBpl,producedFtest),'',''};
+            if producedRobust && isfinite(robustRho) && isfinite(robustS0)
+                params(20,:) = {'','','Robust AR(1) lag-1 coefficient',robustRho,'',''};
+                params(21,:) = {'','','Robust AR(1) S0',robustS0,'',''};
+            end
 
             writecell(params,paramFile,'Sheet','COCO');
         end
@@ -1566,13 +1588,11 @@ end
             end
         end
 
-        function [f,p] = computeSpectrum(method,y,x,dt,nw,nfft,physicalNyquist)
+        function [f,p,dof] = computeSpectrum(method,y,x,dt,nw,nfft,physicalNyquist)
+            dof = 2;
             if contains(lower(method),'multi')
-                if nw == 1
-                    [p,w] = pmtm(y,nw,nfft,'DropLastTaper',false);
-                else
-                    [p,w] = pmtm(y,nw,nfft);
-                end
+                [p,w,taperCount] = acycleMtmSpectrum(y,nw,nfft,true);
+                dof = 2*taperCount;
                 f = w/(2*pi*dt);
             elseif contains(lower(method),'periodogram')
                 [p,f] = periodogram(y,[],nfft,1/dt);
@@ -1603,15 +1623,6 @@ end
             g90 = pl * chi2inv(1-0.10/Nf,dof)/dof;
             g95 = pl * chi2inv(1-0.05/Nf,dof)/dof;
             g99 = pl * chi2inv(1-0.01/Nf,dof)/dof;
-        end
-
-        function dof = spectrumConfidenceDegreesOfFreedom(method,nw)
-            % Do not evaluate an inactive MTM setting for periodogram/Lomb.
-            if contains(lower(method),'multi')
-                dof = 2*acycleMtmTaperCount(nw);
-            else
-                dof = 2;
-            end
         end
 
         function [bpl,loc90,loc95,loc99,g90,g95,g99] = ...
@@ -1672,8 +1683,7 @@ end
                 axh,frequency,values,fmin,fmax,usePeriod,varargin)
             frequency = frequency(:);
             values = values(:);
-            keepPlot = isfinite(frequency) & isfinite(values) & ...
-                frequency >= fmin & frequency <= fmax;
+            keepPlot = isfinite(values) & frequencyInBand(frequency,fmin,fmax);
             if usePeriod
                 keepPlot = keepPlot & frequency > 0;
                 xPlot = 1./frequency(keepPlot);
@@ -1681,6 +1691,14 @@ end
                 xPlot = frequency(keepPlot);
             end
             lineHandle = plot(axh,xPlot,values(keepPlot),varargin{:});
+        end
+
+        function inBand = frequencyInBand(frequency,fmin,fmax)
+            % PMTM's angular grid and 1/(2*dt) can differ by a few ULPs
+            % at Nyquist. Include that bin without modifying saved frequencies.
+            inBand = isfinite(frequency) & ...
+                frequency >= (fmin-4*eps(fmin)) & ...
+                frequency <= (fmax+4*eps(fmax));
         end
 
         function plotModelLevels(axh,frequency,background, ...

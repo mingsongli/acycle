@@ -1,5 +1,5 @@
 
-function [outputdata] = spectralswafdr(data, method, nw, padtimes, plotn)
+function [outputdata] = spectralswafdr(data, method, nw, padtimes, plotn, singleTaperAtNwOne)
 %% Spectral analysis using smoothed window averages method showing FDR
 % INPUT
 %   data: 2 column, evenly spaced, mean = 0
@@ -7,6 +7,7 @@ function [outputdata] = spectralswafdr(data, method, nw, padtimes, plotn)
 %   nw: 
 %   nzeropad:
 %   plotn: plot data = 1; no plot = 0
+%   singleTaperAtNwOne: optional, use the first DPSS only at NW=1 (default false).
 % OUTPUT
 %  outputdata: 13 column data
 %       [freq, pxx, swa, specchi2cl, clfdr]
@@ -27,6 +28,7 @@ function [outputdata] = spectralswafdr(data, method, nw, padtimes, plotn)
 %data(:,2) = data(:,2) - mean(data(:,2)); % remove the mean
 %data = load('Example-WayaoCarnianGR0-rsp0.33-linear-80-LOWESS.txt');
 %
+if nargin < 6; singleTaperAtNwOne = false; end
 if nargin < 5; plotn = 0; end
 if nargin < 4; padtimes =1; end
 if nargin < 3; nw = 2; end
@@ -39,27 +41,17 @@ dt = median(diff(datax)); % sampling interval used by the main spectrum
 ndata = length(datax); % data length
 nzeropad = max(ndata,round(padtimes * ndata));  % exact integer NFFT
 
-% DOF
-if strcmp(method,'mtm')
-    K = acycleMtmTaperCount(nw); % for 2 pi MTM, K = 3, dof = 6
-    dof = 2*(K);  % dof, swa dof = 8;
-elseif strcmp(method,'lomb')
-    dof = 2; % 
-end
-
 %% power spectral analysis
 if strcmp(method,'mtm')
     % Multi-taper method power spectrum
-    if nw == 1
-        [pxx,w] = pmtm(datay,nw,nzeropad,'DropLastTaper',false);
-    else
-        [pxx,w] = pmtm(datay,nw,nzeropad);
-    end
+    [pxx,w,K] = acycleMtmSpectrum(datay,nw,nzeropad,singleTaperAtNwOne);
+    dof = 2*K;
     % Nyquist frequency
     fn = 1/(2*dt);
     % true frequencies
     freq = w/pi*fn;
 elseif strcmp(method,'lomb')
+    dof = 2;
     % Lomb-Scargle
     fmax = 1/(2 * dt);
     datax = datax + abs(min(datax));

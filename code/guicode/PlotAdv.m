@@ -18,16 +18,10 @@ end
         app.blue = [0.08 0.02 0.95];
 
         app.plot_s = getFieldDefault(ctx,'plot_s',{});
-        app.nplot = getFieldDefault(ctx,'nplot',numel(app.plot_s));
         app.unit = getFieldDefault(ctx,'unit','unit');
         app.lang_choice = getFieldDefault(ctx,'lang_choice',0);
         app.lang_id = getFieldDefault(ctx,'lang_id',{});
         app.lang_var = getFieldDefault(ctx,'lang_var',{});
-
-        if isempty(app.plot_s)
-            app.plot_s = {'data.txt'};
-            app.nplot = 1;
-        end
 
         titleTxt = ['Acycle: ',langText(app,'menu03','Plot'),' ',langText(app,'pltadv1','Advance')];
         app.UIFigure = uifigure('Name',titleTxt,'Color',app.bg, ...
@@ -98,8 +92,9 @@ end
             'FontColor','white','FontWeight','bold','ButtonPushedFcn',@onPlot);
 
         % model/state
-        [app.dataList, app.dataNames, app.seriesTitles, app.axisInit] = loadAllSeries(app.plot_s);
-        app.styles = repmat(defaultStyle(), app.nplot, 1);
+        [app.dataList, app.dataNames, app.seriesTitles, app.axisInit, skipped] = loadAllSeries(app.plot_s);
+        app.nplot = numel(app.dataList);
+        app.styles = repmat(defaultStyle(), max(1,app.nplot), 1);
         colorSeq = [1 0 0; 0 0 1; 0 1 0; 0 1 1; 1 0 1; 1 1 0];
         for i = 1:app.nplot
             if i == 1
@@ -114,22 +109,27 @@ end
             app.styles(i).markerEdgeColor = c;
         end
         app.axisState = struct('xStart',app.axisInit(1),'xEnd',app.axisInit(2),'xLinear',true, ...
-            'yStart',app.axisInit(3),'yEnd',app.axisInit(4),'yLinear',true,'selectX',true, ...
+            'yStart',app.axisInit(3),'yEnd',app.axisInit(4),'manualY',false,'yLinear',true,'selectX',true, ...
             'flipX',false,'flipY',false,'swap',false);
-        app.basevalue_check = false;
-        app.basevalue = app.axisState.yStart;
         app.current = 1;
         app.previewFig = [];
 
-        if isempty(app.dataNames)
-            app.dataNames = {'data.txt'};
-            app.seriesTitles = {'data'};
-            app.ETwitter.Value = 'data';
+        if app.nplot == 0
+            app.DropData.Items = {'No readable series'};
+            app.DropData.Enable = 'off';
+            app.BPlot.Enable = 'off';
         else
             app.ETwitter.Value = app.seriesTitles{1};
+            app.DropData.Items = app.dataNames;
+            app.DropData.ItemsData = 1:app.nplot;
+            app.DropData.Value = 1;
         end
-        app.DropData.Items = app.dataNames;
-        app.DropData.Value = app.dataNames{1};
+        if ~isempty(skipped)
+            app.LData.Text = sprintf('%s (%d skipped)',app.LData.Text,numel(skipped));
+            app.DropData.Tooltip = ['Could not read: ',strjoin(skipped,', ')];
+        end
+        app.EAxisStart.Tooltip = 'Enter two finite limits with the start smaller than the end.';
+        app.EAxisEnd.Tooltip = app.EAxisStart.Tooltip;
 
         syncStyleToUI();
         layoutUI();
@@ -180,9 +180,7 @@ end
 
         function onDataChanged(~,~)
             saveUIToStyle(app.current);
-            idx = find(strcmp(app.DropData.Value,app.dataNames),1,'first');
-            if isempty(idx), idx = 1; end
-            app.current = idx;
+            app.current = app.DropData.Value;
             syncStyleToUI();
             updateTypeUI();
             refreshPreview();
@@ -257,13 +255,14 @@ end
         function onAxisEdit(~,~)
             v1 = str2double(app.EAxisStart.Value);
             v2 = str2double(app.EAxisEnd.Value);
-            if ~isfinite(v1) || ~isfinite(v2)
+            if ~isreal([v1,v2]) || ~all(isfinite([v1,v2])) || v1 >= v2
                 return
             end
             if app.axisState.selectX
                 app.axisState.xStart = v1; app.axisState.xEnd = v2;
             else
                 app.axisState.yStart = v1; app.axisState.yEnd = v2;
+                app.axisState.manualY = true;
             end
             refreshPreview();
         end
@@ -299,15 +298,31 @@ end
         end
 
         function onBaseCheckChanged(~,~)
-            app.basevalue_check = app.CkBase.Value;
+            st = app.styles(app.current);
+            if st.typeIdx == 3
+                st.useBarWidth = app.CkBase.Value;
+            elseif st.typeIdx == 5
+                st.useAreaBase = app.CkBase.Value;
+                if isnan(st.areaBase), st.areaBase = app.axisInit(3); end
+            end
+            app.styles(app.current) = st;
             refreshPreview();
         end
 
         function onBaseEditChanged(~,~)
             v = str2double(app.EBase.Value);
-            if isfinite(v)
-                app.basevalue = v;
+            st = app.styles(app.current);
+            if isreal(v) && isfinite(v)
+                if st.typeIdx == 3 && v > 0
+                    st.barWidth = v;
+                    st.useBarWidth = true;
+                elseif st.typeIdx == 5
+                    st.areaBase = v;
+                    st.useAreaBase = true;
+                end
             end
+            app.styles(app.current) = st;
+            updateTypeUI();
             refreshPreview();
         end
 
@@ -370,9 +385,9 @@ end
                 app.DropMarkerSize.Visible = 'off';
                 app.BLineColor.Visible = 'off';
                 app.CkBase.Text = langText(app,'pltadv15','Width');
-                if ~app.basevalue_check
-                    app.EBase.Value = '0.5';
-                end
+                app.CkBase.Value = st.useBarWidth;
+                app.EBase.Value = num2str(st.barWidth,'%.10g');
+                app.EBase.Tooltip = 'Editing a positive width applies it to this series.';
             else
                 app.LMarker.Text = langText(app,'pltadv5','Marker');
                 app.DropMarkerStyle.Visible = 'on';
@@ -382,7 +397,11 @@ end
             end
 
             if t == 5 % Area
-                app.EBase.Value = num2str(app.axisState.yStart,'%.10g');
+                base = st.areaBase;
+                if isnan(base), base = app.axisInit(3); end
+                app.CkBase.Value = st.useAreaBase;
+                app.EBase.Value = num2str(base,'%.10g');
+                app.EBase.Tooltip = 'Editing the baseline applies it to this series.';
                 app.DropLineSize.Enable = 'off';
                 app.DropMarkerStyle.Enable = 'off';
                 app.DropMarkerSize.Enable = 'off';
@@ -408,10 +427,6 @@ end
                 app.EBase.Visible = 'off';
             end
 
-            app.basevalue = str2double(app.EBase.Value);
-            if ~isfinite(app.basevalue)
-                app.basevalue = 0;
-            end
         end
 
         function onPlot(~,~)
@@ -426,6 +441,7 @@ end
         end
 
         function refreshPreview()
+            if app.nplot == 0, return; end
             ensurePreviewFigure();
             saveUIToStyle(app.current);
             figure(app.previewFig);
@@ -440,13 +456,14 @@ end
         end
 
         function drawPlotOnCurrentFigure()
-            hold on
+            ax = gca;
+            hold(ax,'on')
+            plotted = gobjects(app.nplot,1);
+            automaticY = app.axisInit(3:4);
             for i = 1:app.nplot
                 dat = app.dataList{i};
-                if isempty(dat), continue; end
                 st = app.styles(i);
                 lt = st.lineStyle;
-                if strcmp(lt,'none'), lt = 'none'; end
 
                 if st.typeIdx == 2
                     pp = stairs(dat(:,1),dat(:,2));
@@ -455,8 +472,8 @@ end
                 elseif st.typeIdx == 4
                     pp = stem(dat(:,1),dat(:,2));
                 elseif st.typeIdx == 3
-                    if app.basevalue_check
-                        pp = bar(dat(:,1),dat(:,2),app.basevalue);
+                    if st.useBarWidth
+                        pp = bar(dat(:,1),dat(:,2),st.barWidth);
                     else
                         pp = bar(dat(:,1),dat(:,2));
                     end
@@ -472,15 +489,20 @@ end
                     else
                         pp.EdgeColor = 'none';
                     end
+                    plotted(i) = pp;
                     continue
                 else
-                    if app.basevalue_check
-                        pp = area(dat(:,1),dat(:,2),app.basevalue);
+                    if st.useAreaBase
+                        pp = area(dat(:,1),dat(:,2),st.areaBase);
                     else
                         pp = area(dat(:,1),dat(:,2));
                     end
                     pp.FaceColor = st.lineColor;
                     pp.LineStyle = lt;
+                    if app.axisState.yLinear || pp.BaseValue > 0
+                        automaticY = [min(automaticY(1),pp.BaseValue),max(automaticY(2),pp.BaseValue)];
+                    end
+                    plotted(i) = pp;
                     continue
                 end
 
@@ -499,18 +521,29 @@ end
                 else
                     pp.MarkerEdgeColor = 'none';
                 end
+                plotted(i) = pp;
             end
 
-            if app.axisState.xStart < app.axisState.xEnd
-                xlim([app.axisState.xStart app.axisState.xEnd]);
+            set(ax,'XScale',iff(app.axisState.xLinear,'linear','log'));
+            set(ax,'YScale',iff(app.axisState.yLinear,'linear','log'));
+            if app.axisState.xStart < app.axisState.xEnd && (app.axisState.xLinear || app.axisState.xStart > 0)
+                xlim(ax,[app.axisState.xStart app.axisState.xEnd]);
             end
-            if app.axisState.yStart < app.axisState.yEnd
-                ylim([app.axisState.yStart app.axisState.yEnd]);
+            if app.axisState.manualY
+                yLimits = [app.axisState.yStart app.axisState.yEnd];
+            else
+                yLimits = automaticY;
+            end
+            if yLimits(1) < yLimits(2) && (app.axisState.yLinear || yLimits(1) > 0)
+                ylim(ax,yLimits);
+            end
+            if ~app.axisState.selectX && ~app.axisState.manualY
+                yLimits = ylim(ax);
+                app.EAxisStart.Value = num2str(yLimits(1),'%.10g');
+                app.EAxisEnd.Value = num2str(yLimits(2),'%.10g');
             end
             xlabel(app.EXLabel.Value); ylabel(app.EYLabel.Value); title(app.ETwitter.Value);
             set(gca,'XMinorTick','on','YMinorTick','on');
-            set(gca,'XScale',iff(app.axisState.xLinear,'linear','log'));
-            set(gca,'YScale',iff(app.axisState.yLinear,'linear','log'));
             set(gca,'XDir',iff(app.axisState.flipX,'reverse','normal'));
             set(gca,'YDir',iff(app.axisState.flipY,'reverse','normal'));
             if app.axisState.swap
@@ -518,9 +551,8 @@ end
             else
                 view([0 90]);
             end
-            set(groot,'DefaultLegendInterpreter','none');
             if app.CkLegend.Value
-                legend(app.seriesTitles,'Location','best');
+                legend(ax,plotted,app.seriesTitles,'Location','best','Interpreter','none');
             else
                 legend('off');
             end
@@ -550,14 +582,7 @@ end
     end
 end
 
-function [dataList, dataNames, seriesTitles, axisInit] = loadAllSeries(plot_s)
-if isempty(plot_s)
-    dataList = {[]};
-    dataNames = {'data.txt'};
-    seriesTitles = {'data'};
-    axisInit = [0 1 0 1];
-    return
-end
+function [dataList, dataNames, seriesTitles, axisInit, skipped] = loadAllSeries(plot_s)
 n = numel(plot_s);
 dataList = cell(n,1);
 dataNames = cell(n,1);
@@ -575,12 +600,18 @@ for i = 1:n
         y1 = min(y1,min(dat(:,2))); y2 = max(y2,max(dat(:,2)));
     end
 end
+valid = ~cellfun(@isempty,dataList);
+skipped = dataNames(~valid);
+dataList = dataList(valid);
+dataNames = dataNames(valid);
+seriesTitles = seriesTitles(valid);
 if ~isfinite(x1), x1 = 0; x2 = 1; y1 = 0; y2 = 1; end
 axisInit = [x1 x2 y1 y2];
 end
 
 function s = defaultStyle()
 s = struct('typeIdx',1,'lineStyle','-','lineWidth',1.0,'lineColor',[0 0 0], ...
+    'useBarWidth',false,'barWidth',0.5,'useAreaBase',false,'areaBase',NaN, ...
     'markerStyle','none','markerSize',6.0,'markerFaceColor',[0 0 0], ...
     'showFace',true,'markerEdgeColor',[0 0 0],'showEdge',false);
 end
@@ -599,7 +630,7 @@ end
 
 function dat = loadTwoCols(p)
 dat = [];
-if isempty(p)
+if isempty(p) || ~isfile(p)
     return
 end
 try
@@ -620,7 +651,7 @@ catch
         end
     end
 end
-if isempty(dat)
+if isempty(dat) || ~isnumeric(dat) || ~isreal(dat)
     dat = [];
     return
 end
@@ -629,7 +660,7 @@ if size(dat,2) >= 2
 else
     dat = [(1:size(dat,1))', dat(:,1)];
 end
-dat = dat(~any(isnan(dat),2),:);
+dat = dat(all(isfinite(dat),2),:);
 end
 
 function p = stripHtmlPath(p)
