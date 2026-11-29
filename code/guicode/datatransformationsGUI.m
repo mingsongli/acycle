@@ -29,6 +29,15 @@ function datatransformationsGUI(varargin)
     filename = handles.data_name;
     data_name = handles.dat_name;
     checkmaxn = 20;
+
+    [~, displayName, extension] = fileparts(filename);
+    uicontrol(fig_handle1, 'Style', 'text', 'String', 'Data:', ...
+              'Units', 'normalized', 'Position', [0.05 0.93 0.09 0.045], ...
+              'HorizontalAlignment', 'left', 'FontSize', 12);
+    uicontrol(fig_handle1, 'Style', 'edit', 'String', [displayName extension], ...
+              'Tag', 'DataFileName', 'TooltipString', filename, 'Enable', 'inactive', ...
+              'Units', 'normalized', 'Position', [0.14 0.93 0.81 0.045], ...
+              'HorizontalAlignment', 'left', 'FontSize', 12);
     
     ncol = size(data, 2);
     
@@ -36,6 +45,8 @@ function datatransformationsGUI(varargin)
     t=[];
     yt = [];    % claim a variable
     lambda = []; % box-cox parameters
+    boxCoxColumns = [];
+    boxCoxShift = [];
     j=[];  % number of selection
     edit1 = [];edit1find=[];
     edit2=[];
@@ -44,12 +55,13 @@ function datatransformationsGUI(varargin)
     nRows = ceil(nCheckbox/10);  
     
     panel1height = 0.06*nRows+0.1;
+    columnPanelTop = 0.91;
     
     % 1st Panel
     panel1 = uipanel('Title', 'Columns',  ...
                      'FontSize', 12, ...
                      'Units', 'normalized', ...
-                     'Position', [0.05, 0.97-panel1height, 0.9,panel1height]);
+                     'Position', [0.05, columnPanelTop-panel1height, 0.9,panel1height]);
     
     for i = 1:nCheckbox
         str = num2str(i);
@@ -77,15 +89,17 @@ function datatransformationsGUI(varargin)
     panel2 = uipanel('Title', 'Data Transformation Options', ...
                      'FontSize', 12, ...
                      'Units', 'normalized', ...
-                     'Position', [0.05 0.4 0.9 0.97-panel1height-0.42]);
+                     'Position', [0.05 0.38 0.9 columnPanelTop-panel1height-0.40]);
     radioStrs = {'Standardize', 'Normalize', 'Logarithm', 'Exponential', 'Reciprocal (1/x)', 'Root'};
+    rowHeight = 1/7;
+    rowY = @(row) (7-row)*rowHeight;
     
     for i = 1:6
         radioButtons(i) = uicontrol(panel2, ...
                 'Style', 'radiobutton', ...
                 'String', radioStrs{i}, ...
                 'Units', 'normalized', ...
-                'Position', [0.05, 1-i*0.1667, 0.25, 0.1667], ...
+                'Position', [0.05, rowY(i), 0.25, rowHeight], ...
                 'FontSize', 12, ...
                 'Tag', ['radio' num2str(i)],...
                 'Value',0,...
@@ -95,58 +109,58 @@ function datatransformationsGUI(varargin)
     
     % special in line 2
     uicontrol(panel2, 'Style', 'text', 'String', 'Min','HorizontalAlignment', 'left', ...
-              'Units', 'normalized', 'Position', [0.3, 1-2*0.1667, 0.1, 0.12], ...
+              'Units', 'normalized', 'Position', [0.3, rowY(2), 0.1, 0.12], ...
               'FontSize', 12);
     editText(1) = uicontrol(panel2, 'Style', 'edit', 'String', '0', ...
-              'Units', 'normalized', 'Position', [0.4, 1-2*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.4, rowY(2), 0.1, rowHeight], ...
               'FontSize', 12,'Callback',@getedit);
     uicontrol(panel2, 'Style', 'text', 'String', 'Max','HorizontalAlignment', 'left',...
-              'Units', 'normalized', 'Position', [0.6, 1-2*0.1667, 0.1, 0.12], ...
+              'Units', 'normalized', 'Position', [0.6, rowY(2), 0.1, 0.12], ...
               'FontSize', 12);
     editText(2) = uicontrol(panel2, 'Style', 'edit', 'String', '1', ...
-              'Units', 'normalized', 'Position', [0.7, 1-2*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.7, rowY(2), 0.1, rowHeight], ...
               'FontSize', 12,'Callback',@getedit);
           
     % special in line 3
     radioButtons(7) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'log', ...
-              'Units', 'normalized', 'Position', [0.3, 1-3*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.3, rowY(3), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio7',...
                 'Callback',{@checkradio});
     editText(3) = uicontrol(panel2, 'Style', 'edit', 'String', '10', ...
-              'Units', 'normalized', 'Position', [0.37, 1-3*0.1667, 0.05, 0.12], ...
+              'Units', 'normalized', 'Position', [0.37, rowY(3), 0.05, 0.12], ...
               'FontSize', 12, 'Tag', 'edit3','Callback',@getedit3);
     radioButtons(8) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'Ln', ...
-              'Units', 'normalized', 'Position', [0.6, 1-3*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.6, rowY(3), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio8',...
                 'Callback',{@checkradio});
     
     % special in line 4
     radioButtons(9) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'exp(x)', ...
-              'Units', 'normalized', 'Position', [0.3, 1-4*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.3, rowY(4), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio9',...
                 'Callback',{@checkradio});
     radioButtons(10) = uicontrol(panel2, 'Style', 'radiobutton', 'String', '', ...
-              'Units', 'normalized', 'Position', [0.6, 1-4*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.6, rowY(4), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio10',...
                 'Callback',{@checkradio});
     editText(4) = uicontrol(panel2, 'Style', 'edit', 'String', '2', ...
-              'Units', 'normalized', 'Position', [0.65, 1-4*0.1667, 0.04, 0.11], ...
+              'Units', 'normalized', 'Position', [0.65, rowY(4), 0.04, 0.11], ...
               'FontSize', 12, 'Tag', 'edit4','Callback',@getedit4);
     uicontrol(panel2, 'Style', 'text', 'String', 'x', ... % Assuming '^x' to be a placeholder for some exponent value.
-              'Units', 'normalized', 'Position', [0.69, 1-4*0.1667, 0.04, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.69, rowY(4), 0.04, rowHeight], ...
               'FontSize', 12);
     
     % special in line 6
     radioButtons(11) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'Square', ...
-              'Units', 'normalized', 'Position', [0.3, 1-6*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.3, rowY(6), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio11',...
                 'Callback',{@checkradio});
     radioButtons(12) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'Cube', ...
-              'Units', 'normalized', 'Position', [0.6, 1-6*0.1667, 0.1, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.6, rowY(6), 0.1, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio12',...
                 'Callback',{@checkradio});
     radioButtons(13) = uicontrol(panel2, 'Style', 'radiobutton', 'String', 'Box-Cox', ...
-              'Units', 'normalized', 'Position', [0.8, 1-6*0.1667, 0.18, 0.1667], ...
+              'Units', 'normalized', 'Position', [0.05, rowY(7), 0.25, rowHeight], ...
               'FontSize', 12, 'Tag', 'radio13',...
                 'Callback',{@checkradio});
 
@@ -237,6 +251,10 @@ function datatransformationsGUI(varargin)
 %% save data button
     function btn_handle_Callback(src, event)
         % Callback for Pushbutton 1
+        if isempty(yt) || isempty(fnt) || ~isreal(yt)
+            warndlg('Run a valid transformation before saving.','Data Transformations');
+            return
+        end
         save_data(yt, fnt, data_name);
     end
 
@@ -256,8 +274,13 @@ function datatransformationsGUI(varargin)
         % Exporting the data to a text file
         % Save the transformed data
         file_name = [data_name,'-',fnt,'.txt'];
-        %dlmwrite(name1, yt, 'delimiter', ' ', 'precision', 9);
         file_id = fopen(file_name, 'wt'); % Open the file for writing text
+        if file_id < 0
+            cd(pre_dirML);
+            errordlg(['Cannot write ',file_name],'Data Transformations');
+            return
+        end
+        closeFile = onCleanup(@()fclose(file_id));
         fprintf(file_id, '%% Raw data: %s\n', filename);
         if j == 1
             fprintf(file_id, '%% Standardization or z-score normalization\n');
@@ -299,7 +322,8 @@ function datatransformationsGUI(varargin)
         end
         if j==13  % used box-cox
             fprintf(file_id, '%% BOX-COX transformation\n');
-            fprintf(file_id, '%% Best lambda: %f\n', lambda);
+            fprintf(file_id, '%% Column %d: best lambda %.9g; input shift %.9g\n', ...
+                [boxCoxColumns;lambda;boxCoxShift]);
         end
         
         if j == 21 % 
@@ -324,12 +348,9 @@ function datatransformationsGUI(varargin)
             fprintf(file_id, '%% Cosecant: csc(x)\n');
         end
         fprintf(file_id, '%% \n');
-        t = yt(:,1);
-        y = yt(:,2);
-        for ki = 1:length(t)
-            fprintf(file_id, '%7.9f\t%7.9f\n', t(ki), y(ki)); % Transpose for column-wise writing
-        end
-        fclose(file_id);
+        rowFormat = [repmat('%.9g\t',1,size(yt,2)-1),'%.9g\n'];
+        fprintf(file_id,rowFormat,yt.');
+        clear closeFile
         
         % REFRESHCOLOR is a script and cannot safely run inside this GUI's
         % nested-callback (static) workspace.  Delegate it to the shared
@@ -403,16 +424,20 @@ function datatransformationsGUI(varargin)
 
 %% call back of edit texts and update plot
     function editcallback(src,event)
-        j = [];
+        mode = j;
         % prep for norm
         if radioButtons(2).Value == 1
-            j = 2;
+            mode = 2;
         end
         if radioButtons(7).Value == 1
-            j = 7;
+            mode = 7;
         end
         if radioButtons(10).Value == 1
-            j = 10;
+            mode = 10;
+        end
+        if ~isempty(mode)
+            checkradio(radioButtons(mode),[]);
+            return
         end
         % check selected checkboxes
         checkid = NaN;
@@ -433,40 +458,17 @@ function datatransformationsGUI(varargin)
         
         %checkid
         if length(checkid) > 0  && ~isnan(checkid(1))
-            % calculation
             dat = data(:,checkid);
-            yt = data;
-            if j == 2 % normalize
-                edit1 = str2double(get(editText(1),'String'));  % Fetch min value
-                edit2 = str2double(get(editText(2),'String'));  % Fetch max value
-                min_val = min(edit1, edit2);
-                max_val = max(edit1, edit2);
-                dat = (dat - min(dat)) ./ (max(dat) - min(dat)) * (max_val - min_val) + min_val;
-                fnt = ['norm-',num2str(min_val), '-',num2str(max_val)];
-            end
-            if j == 7 % log
-                edit3 = str2double(get(editText(3),'String')); 
-                dat = log10(dat)./log10(edit3);
-                fnt = ['log',findobj('Tag', 'edit3').String];
-            end
-            if j == 10
-                edit4 = str2double(get(editText(4),'String')); 
-                dat = edit4.^dat;
-                fnt = [findobj('Tag', 'edit4').String,'^x'];
-            end
             % update demo
             updateplot1(src,dat);
-            
-            % put back to yt
-            for k = 1: length(checkid)
-                yt(:, checkid(k)) = dat(:,k);
-            end
         end
     end
 
 %% Callback of radiobuttons
 
     function checkradio(src, ~)
+        yt = [];
+        fnt = '';
         % prep for norm
         edit1 = str2double(get(editText(1),'String'));  % Fetch min value
         edit2 = str2double(get(editText(2),'String'));  % Fetch max value
@@ -512,6 +514,7 @@ function datatransformationsGUI(varargin)
         end
         if j == 20 % log
             set(radioButtons(21),'Value', 1)
+            j = 21;
         end
         if j == 7 || j == 8 % log
             set(radioButtons(3),'Value', 1)
@@ -524,9 +527,6 @@ function datatransformationsGUI(varargin)
         if j == 11 || j==12  %ln
             set(radioButtons(6),'Value', 1)
         end
-        if j == 13 %
-            set(radioButtons(6),'Value', 1)
-        end
         if j >= 21 %ln
             set(radioButtons(20),'Value', 1)
         end
@@ -534,7 +534,6 @@ function datatransformationsGUI(varargin)
         if length(checkid) > 0 && ~isnan(checkid(1))
             % calculation
             dat = data(:,checkid);
-            yt = data;
             lambda = [];
             if j == 1  % Zscore
                 dat = zscore(dat);
@@ -584,11 +583,25 @@ function datatransformationsGUI(varargin)
                 fnt = 'cube';
             end
             if j == 13 % box-cox
-                if any(dat <= 0)
-                    warndlg('All elements of data must be positive for Box-Cox transformation.')
-                    dat = dat + abs(min(dat)) + eps;
+                if ~isreal(dat) || any(~isfinite(dat),'all') || any(all(dat == dat(1,:),1))
+                    warndlg('Box-Cox requires finite, real, nonconstant values in each selected column.','Data Transformations');
+                    return
                 end
-                [dat, lambda] = boxcox(dat);
+                boxCoxColumns = checkid;
+                lambda = zeros(size(checkid));
+                boxCoxShift = zeros(size(checkid));
+                for k = 1:numel(checkid)
+                    col = dat(:,k);
+                    floorValue = min(col);
+                    if floorValue <= 0
+                        boxCoxShift(k) = -floorValue+eps(max(1,abs(floorValue)));
+                        col = col+boxCoxShift(k);
+                    end
+                    [dat(:,k),lambda(k)] = boxcox(col);
+                end
+                if any(boxCoxShift > 0)
+                    warndlg('Nonpositive columns were shifted before Box-Cox transformation. The export records each shift.','Data Transformations');
+                end
                 fnt = 'box-cox';
             end
             if j == 21 % sine
@@ -617,6 +630,7 @@ function datatransformationsGUI(varargin)
             end
 
             % put back to yt
+            yt = data;
             for k = 1: length(checkid)
                 yt(:, checkid(k)) = dat(:,k);
             end
@@ -687,7 +701,7 @@ function datatransformationsGUI(varargin)
             end
             title('New data');
             if j == 13 % box-cox
-                title(['BOX-COX Transformed Data. Best lambda: ', num2str(lambda)]);
+                title(['BOX-COX Transformed Data. Best lambda: ', num2str(lambda(1))]);
             end
             ax = gca; 
             ax.XMinorTick = 'on'; 

@@ -150,10 +150,15 @@ end
         end
 
         function updatePlot(~,~)
+            app.result = [];
+            app.BtnSave.Enable = 'off';
             try
                 data = app.data;
 
-                dt = parsePositive(app.EDt.Value, median(diff(data(:,1)),'omitnan'));
+                dt = str2double(app.EDt.Value);
+                if ~(isreal(dt) && isfinite(dt) && dt > 0)
+                    error('Enter a positive finite sampling interval.');
+                end
                 x1 = parseNumber(app.EX1.Value, min(data(:,1)));
                 x2 = parseNumber(app.EX2.Value, max(data(:,1)));
                 y1 = parseNumber(app.EY1.Value, min(data(:,2)));
@@ -175,7 +180,7 @@ end
 
                 xq = data(1,1):dt:data(end,1);
                 if numel(xq) < 2
-                    xq = linspace(data(1,1),data(end,1),2);
+                    error('The sampling interval is longer than the data range.');
                 end
                 vq = interp1(data(:,1),data(:,2),xq,method);
 
@@ -212,18 +217,16 @@ end
                 ylim(app.UIAxes,[y1 y2]);
                 hold(app.UIAxes,'off');
 
-                app.result.xq = xq;
-                app.result.vq = vq;
-                app.result.dt = dt;
-                app.result.method = method;
+                app.result = struct('xq',xq,'vq',vq,'dt',dt,'method',method);
+                app.BtnSave.Enable = 'on';
             catch ME
                 uialert(app.UIFigure,ME.message,'Interpolation Error');
             end
         end
 
         function saveInterpolation(~,~)
-            if ~isfield(app,'result') || ~isfield(app.result,'xq')
-                updatePlot();
+            if isempty(app.result)
+                return
             end
 
             dt = app.result.dt;

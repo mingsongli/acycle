@@ -2,6 +2,79 @@
 _______________________________________
 
 
+Version : Acycle_v3.2.0
+Date    : August 16, 2026
+By      : Mingsong Li (Peking University)
+
+    1. NEW: Low-frequency, nonblocking update detection.
+        Acycle reads a small stable-version manifest from acycle.org at most
+        once every 30 days. The request runs in MATLAB's background pool and
+        never runs on the GUI thread. A failed request is retried no sooner
+        than seven days later, and no periodic checker runs while users work.
+
+    2. IMPROVED: Reliable offline startup behavior.
+        DNS failures, unavailable networks, TLS errors, invalid manifests,
+        and request timeouts are silent during automatic checks and cannot
+        prevent the main interface from opening. MATLAB releases without the
+        required background capability skip automatic networking instead of
+        falling back to a synchronous request.
+        Closing the main window also cancels pending update tasks so a late
+        result cannot access an interface that is already being destroyed.
+
+    3. IMPROVED: Clear, nonintrusive update notices.
+        When a newer semantic version is available, the main window title
+        appends "(Update vX.X.X available)". Help > Find Updates performs an
+        immediate manual check and directs users to the mainland-accessible
+        Acycle downloads page; installation remains a manual user action.
+
+    4. IMPROVED: Per-user update state and release workflow.
+        Check timing and the last known stable version are stored atomically
+        in the existing per-user Acycle settings directory. The official
+        website now owns the stable manifest, and repository release guidance
+        requires it to be published only after downloads are ready.
+
+    5. CLEANUP: Removed the disabled legacy GitHub/date-based updater and its
+        mutable files from code/bin. ac_version.txt remains the single local
+        source of the installed Acycle version.
+
+    6. FIXED: Timeseries > Spectral Analysis defaults to 5x zero padding
+        for Multi-taper method. NW=1 uses only the first DPSS taper and
+        nominal DOF=2 for significance levels in this tool. The separate
+        Spectral Analysis (SWA) tool keeps its existing defaults.
+
+    7. FIXED: Ordinary Spectral Analysis restores the 99.9% MTM Robust
+        AR(1) line and reports the fitted lag-1 coefficient and S0.
+        The physical Nyquist bin is retained at floating-point boundaries,
+        and TXT exports use nine significant digits without rounding the
+        internal calculations. Thanks to Zishu Xin for reporting the
+        Spectral Analysis bug.
+
+    8. FIXED: Coherence Phase uses the same phase convention in labels,
+        plots, and output files, and its previews honor period mode.
+        Filtering refuses to save stale results after invalid input.
+        The evolutionary LAH spectrum uses the actual FFT frequency bins.
+        Detrending keeps the window length, percentage, and saved name
+        consistent and rejects windows outside the data range.
+
+    9. FIXED: Circular Spectral Analysis leaves room for all controls
+        and makes both white-noise plots easy to reach. Age-model plots
+        now extend beyond the first and last tie points correctly.
+
+    10. FIXED: Find Max/Min uses only the first two columns, and PCA takes
+         one file at a time. Data Transformations separates Box-Cox from
+         Root and keeps long file names inside the window.
+
+    11. FIXED: Bundled examples open without overwriting existing files.
+         Noise previews match saved data, and solar insolation handles
+         dates and latitude ranges more reliably.
+
+    12. FIXED: Plot Pro keeps each subplot's data, style, and axis limits
+         independent. Plot and Plot Adv keep labels and saved figures
+         in step with the selected data.
+
+_______________________________________
+
+
 Version : Acycle_v3.1.1
 Date    : August 13, 2026
 By      : Mingsong Li (Peking University)

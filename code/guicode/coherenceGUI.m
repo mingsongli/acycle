@@ -577,7 +577,12 @@ classdef coherenceGUI < matlab.apps.AppBase
                 Cxy = coherenceResult.magnitude_squared_coherence;
                 F1 = coherenceResult.frequency;
                 F2 = F1;
-                phase_diff_deg = coherenceResult.cross_phase_degrees;
+                % The GUI and Phase TXT use the historical CPSD sign.
+                % Positive phase places the Series at a larger coordinate:
+                % it therefore leads for Small=Young and lags for Small=Old.
+                % The reusable Welch core keeps its conjugate convention.
+                phase_diff_deg = -coherenceResult.cross_phase_degrees;
+                phase_diff_deg(phase_diff_deg == 0) = 0;
                 phase_uncertainty_deg = ...
                     coherenceResult.phase_standard_error_degrees;
                 MSC_critical = coherenceMeta.critical_coherence;
@@ -654,9 +659,11 @@ classdef coherenceGUI < matlab.apps.AppBase
                         phaseCoordinateLabel = 'Period';
                     end
                     if ~isempty(F2p)
-                        phaseLag = phasep./F2p/360;
-                        phaseLagUncertainty = uncp./F2p/360;
-                        h2 = errorbar(phaseCoordinate,phaseLag,phaseLagUncertainty);
+                        % Offset of Series relative to Reference (not the
+                        % additive shift that aligns the Series).
+                        phaseOffset = phasep./F2p/360;
+                        phaseOffsetUncertainty = uncp./F2p/360;
+                        h2 = errorbar(phaseCoordinate,phaseOffset,phaseOffsetUncertainty);
                         h2.LineWidth = 1.5; h2.Color = 'k'; h2.CapSize = 6; h2.LineStyle = 'none'; h2.Marker = 'o'; h2.MarkerSize = 8;
                     end
                     hold on; plot(xlim,[1 1]*0,'-k'); xlabel(phaseCoordinateLabel);
@@ -700,24 +707,34 @@ classdef coherenceGUI < matlab.apps.AppBase
                     try close(app.polarfigure); catch, end
                 end
 
-                last.F1 = F1; last.Cxy = Cxy; last.phase = phase_diff_deg; last.F2 = F2; last.MSC = MSC_critical;
+                last.F1 = F1; last.Cxy = Cxy; last.phase = phase_diff_deg;
+                last.F2 = F2; last.MSC = MSC_critical;
+                last.significant = significantMask;
             end
 
             if ~isempty(fieldnames(last))
+                previewX = last.F1;
+                previewRadius = last.F2(last.significant);
+                previewUnit = 'Frequency';
+                if forp == 2
+                    previewX = 1./previewX;
+                    previewRadius = 1./previewRadius;
+                    previewUnit = 'Period';
+                end
                 cla(app.PreviewAxes);
-                plot(app.PreviewAxes,last.F1,last.Cxy,'LineWidth',1.2);
+                plot(app.PreviewAxes,previewX,last.Cxy,'LineWidth',1.2);
+                xlim(app.PreviewAxes,[plotx1,plotx2]);
                 hold(app.PreviewAxes,'on');
                 plot(app.PreviewAxes,app.PreviewAxes.XLim,[last.MSC last.MSC],'--');
                 hold(app.PreviewAxes,'off');
-                if forp == 1
-                    app.PreviewAxes.XLabel.String = 'Frequency';
-                else
-                    app.PreviewAxes.XLabel.String = 'Period';
-                end
+                app.PreviewAxes.XLabel.String = previewUnit;
                 app.PreviewAxes.YLabel.String = 'Coherence';
 
                 cla(app.PreviewPolar);
-                polarscatter(app.PreviewPolar,deg2rad(last.phase),last.F2,50,'filled','MarkerFaceAlpha',0.5);
+                polarscatter(app.PreviewPolar, ...
+                    deg2rad(last.phase(last.significant)),previewRadius, ...
+                    50,'filled','MarkerFaceAlpha',0.5);
+                rlim(app.PreviewPolar,[plotx1,plotx2]);
             end
         end
 

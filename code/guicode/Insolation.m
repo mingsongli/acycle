@@ -22,7 +22,7 @@ end
         app.blue = [0.08 0.02 0.95];
 
         app.type = 0; % 0 daily, 1 mean
-        app.author = 1; % 1 La04; 2-5 La10a-d; 6 BergerLoutre91
+        app.author = 1; % 1 La04; 2-5 La10a-d
         app.t1 = 1;
         app.t2 = 1000;
         app.dt = 1;
@@ -65,7 +65,7 @@ end
         app.RMean = uiradiobutton(app.BGType,'Text','Mean');
 
         app.PSolution = uipanel(app.UIFigure,'Title','Astronomical Solution','BackgroundColor',app.bg);
-        app.DSolution = uidropdown(app.PSolution,'Items',{'Laskar et al. 2004','Laskar et al. 2010a','Laskar et al. 2010b','Laskar et al. 2010c','Laskar et al. 2010d','Berger and Loutre 1991'}, ...
+        app.DSolution = uidropdown(app.PSolution,'Items',{'Laskar et al. 2004','Laskar et al. 2010a','Laskar et al. 2010b','Laskar et al. 2010c','Laskar et al. 2010d'}, ...
             'ValueChangedFcn',@(s,e)onSolutionChanged());
 
         app.PTime = uipanel(app.UIFigure,'Title','Time Scale','BackgroundColor',app.bg);
@@ -79,7 +79,7 @@ end
         app.LTimeUnit = uilabel(app.PTime,'Text','time unit','BackgroundColor',app.bg);
         app.DTimeUnit = uidropdown(app.PTime,'Items',{'kyr','myr','yr'},'Value','kyr','ValueChangedFcn',@(s,e)onTimeUnitChanged());
         app.LPointsA = uilabel(app.PTime,'Text','The series will have','BackgroundColor',app.bg);
-        app.LPointsN = uilabel(app.PTime,'Text','999','BackgroundColor',app.bg,'FontWeight','bold');
+        app.LPointsN = uilabel(app.PTime,'Text','1000','BackgroundColor',app.bg,'FontWeight','bold');
         app.LPointsB = uilabel(app.PTime,'Text','points','BackgroundColor',app.bg);
 
         app.PParam = uipanel(app.UIFigure,'Title','Insolation parameters','BackgroundColor',app.bg);
@@ -205,8 +205,7 @@ end
     function updateUIStates()
         onTypeChanged();
         onLatModeChanged();
-        onMonthDayChanged(1);
-        onMonthDayChanged(2);
+        onParamChanged();
         updatePoints();
     end
 
@@ -231,12 +230,10 @@ end
     end
 
     function onTimeChanged()
-        app.t1 = str2double(app.EFrom.Value); if ~isfinite(app.t1), app.t1 = 1; end
-        app.t2 = str2double(app.ETo.Value); if ~isfinite(app.t2), app.t2 = 1000; end
-        app.dt = abs(str2double(app.EStep.Value)); if ~isfinite(app.dt) || app.dt<=0, app.dt = 1; end
-        app.EFrom.Value = num2str(app.t1);
-        app.ETo.Value = num2str(app.t2);
-        app.EStep.Value = num2str(app.dt);
+        app.t1 = str2double(app.EFrom.Value);
+        app.t2 = str2double(app.ETo.Value);
+        app.dt = str2double(app.EStep.Value);
+        if isreal(app.dt), app.dt = abs(app.dt); end
         updatePoints();
         setappdata(app.UIFigure,'INSOLATION_APP',app);
     end
@@ -257,32 +254,33 @@ end
     end
 
     function onMonthDayChanged(whichOne)
+        [dayField, monthPicker, dayPicker] = dateControls(whichOne);
+        month = find(strcmp(monthNames(),monthPicker.Value),1,'first');
+        % Keep the selected day where possible when switching months.
+        day = min(str2double(dayPicker.Value),monthDays(month));
+        dayField.Value = num2str(sum(monthDays(1:month-1)) + day);
+        onParamChanged();
+    end
+
+    function [dayField, monthPicker, dayPicker] = dateControls(whichOne)
         if whichOne == 1
-            m1 = find(strcmp(monthNames(), app.DMonth1.Value),1,'first');
-            if isempty(m1), m1 = 3; end
-            app.month1 = m1;
-            nday = monthDays(m1);
-            app.DDay1.Items = dayItems(nday);
-            d = min(str2double(app.DDay1.Value),nday);
-            if ~isfinite(d) || d < 1, d = 1; end
-            app.DDay1.Value = num2str(d);
-            app.day1 = d;
-            app.dayi1 = sum(monthDays(1:m1-1)) + d;
-            app.EDay1.Value = num2str(app.dayi1);
+            dayField = app.EDay1; monthPicker = app.DMonth1; dayPicker = app.DDay1;
         else
-            m2 = find(strcmp(monthNames(), app.DMonth2.Value),1,'first');
-            if isempty(m2), m2 = 9; end
-            app.month2 = m2;
-            nday = monthDays(m2);
-            app.DDay2.Items = dayItems(nday);
-            d = min(str2double(app.DDay2.Value),nday);
-            if ~isfinite(d) || d < 1, d = 1; end
-            app.DDay2.Value = num2str(d);
-            app.day2 = d;
-            app.dayi2 = sum(monthDays(1:m2-1)) + d;
-            app.EDay2.Value = num2str(app.dayi2);
+            dayField = app.EDay2; monthPicker = app.DMonth2; dayPicker = app.DDay2;
         end
-        setappdata(app.UIFigure,'INSOLATION_APP',app);
+    end
+
+    function day = syncCalendar(whichOne)
+        [dayField, monthPicker, dayPicker] = dateControls(whichOne);
+        day = str2double(dayField.Value);
+        if ~isDayOfYear(day), return; end
+        ends = [0,cumsum(monthDays())];
+        month = find(day <= ends(2:end),1,'first');
+        names = monthNames();
+        monthPicker.Value = names{month};
+        dayPicker.Items = dayItems(monthDays(month));
+        dayPicker.Value = num2str(day-ends(month));
+        dayField.Value = num2str(day);
     end
 
     function onLatModeChanged()
@@ -302,10 +300,8 @@ end
         if ~isfinite(app.solarconstant), app.solarconstant = 1365; end
         app.ESolar.Value = num2str(app.solarconstant);
 
-        app.dayi1 = str2double(app.EDay1.Value); if ~isfinite(app.dayi1), app.dayi1 = 80; end
-        app.dayi2 = str2double(app.EDay2.Value); if ~isfinite(app.dayi2), app.dayi2 = 266; end
-        app.EDay1.Value = num2str(app.dayi1);
-        app.EDay2.Value = num2str(app.dayi2);
+        app.dayi1 = syncCalendar(1);
+        app.dayi2 = syncCalendar(2);
 
         app.lat1 = str2double(app.ELat1.Value); if ~isfinite(app.lat1), app.lat1 = 65; end
         app.lat2 = str2double(app.ELat2.Value); if ~isfinite(app.lat2), app.lat2 = 80; end
@@ -318,12 +314,17 @@ end
     end
 
     function updatePoints()
-        n = abs((app.t2 - app.t1) / max(app.dt,eps));
-        app.LPointsN.Text = num2str(fix(n));
+        n = abs(app.t2-app.t1) / app.dt;
+        if validTimeInputs(app.t1,app.t2,app.dt) && isfinite(n)
+            app.LPointsN.Text = num2str(floor(n + 2*eps(n)) + 1);
+        else
+            app.LPointsN.Text = '-';
+        end
     end
 
     function onRun()
         onTimeChanged();
+        onTimeUnitChanged();
         onParamChanged();
 
         t1 = app.t1; t2 = app.t2; dt = app.dt;
@@ -332,16 +333,19 @@ end
         type = app.type; author = app.author; res = app.res; L = app.solarconstant;
         unit_t = app.unit_t;
 
-        if t1 < 0
-            uialert(app.UIFigure,'time scale must be no less than 0','Insolation');
+        if ~validTimeInputs(t1,t2,dt)
+            uialert(app.UIFigure,'Enter finite start and end ages and a nonzero time step.','Insolation');
             return
         end
-        if ismember(author,[1 2 3 4 5])
-            bad = (unit_t==1 && t2>249000) || (unit_t==2 && t2>249) || (unit_t==3 && t2>249000000);
-            if bad
-                uialert(app.UIFigure,'time scale must be no larger than 249000 ka','Insolation');
-                return
-            end
+        maxAge = [249000,249,249000000];
+        if min(t1,t2) < 0 || max(t1,t2) > maxAge(unit_t)
+            uialert(app.UIFigure,sprintf('Both ages must be between 0 and %g %s.', ...
+                maxAge(unit_t),app.DTimeUnit.Value),'Insolation');
+            return
+        end
+        if ~isDayOfYear(dayi1) || (type == 1 && ~isDayOfYear(dayi2))
+            uialert(app.UIFigure,'Enter integer days of the year between 1 and 365.','Insolation');
+            return
         end
 
         t0 = max(t1,t2):-abs(dt):min(t1,t2);
@@ -354,7 +358,7 @@ end
         end
 
         if type == 1
-            if dayi1 < dayi2
+            if dayi1 <= dayi2
                 day = dayi1:dayi2;
             else
                 day = dayi1:(dayi2+365);
@@ -401,16 +405,20 @@ end
         else
             name_insol = [name_insol,'meandaily-'];
         end
-        auth_list = {'La04','La10a','La10b','La10c','La10d','BL91'};
-        name_insol = [name_insol,auth_list{min(max(author,1),numel(auth_list))}];
+        auth_list = {'La04','La10a','La10b','La10c','La10d'};
+        name_insol = [name_insol,auth_list{author}];
         name_insol_all = [name_insol,'.txt'];
         saveDir = resolveSaveDir(app.ctx);
         outTxt = fullfile(saveDir,name_insol_all);
         dlmwrite(outTxt,[t0',Ix'],'delimiter',' ','precision',9);
 
         figdata = figure('Name','Insolation','Color','w');
-        plot(t0',Ix');
-        xlim([min(t0),max(t0)]);
+        if numel(t0) == 1
+            plot(t0,Ix,'o');
+        else
+            plot(t0',Ix');
+            xlim([min(t0),max(t0)]);
+        end
         xlabel(['Time (',unit_t_r,')']);
         ylabel('Insolation (W/m^2)');
         title(name_insol,'Interpreter','none');
@@ -463,6 +471,14 @@ end
 
 function names = monthNames()
 names = {'January','February','March','April','May','June','July','August','September','October','November','December'};
+end
+
+function tf = validTimeInputs(t1,t2,dt)
+tf = isreal([t1,t2,dt]) && all(isfinite([t1,t2,dt])) && dt > 0;
+end
+
+function tf = isDayOfYear(day)
+tf = isreal(day) && isfinite(day) && day == fix(day) && day >= 1 && day <= 365;
 end
 
 function items = dayItems(n)

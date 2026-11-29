@@ -247,11 +247,8 @@ else
 end
 T(end+1:end+length(sun(1,:)))=t(tnx)-day/(res*365*1000);
 Ix(tnx) = mean(sun(:));
-if length(lat) == 1
-    II(:,:,tnx) = I(end);
-else %length(I) > 1
-    II(:,:,tnx) = I;
-end
+% SUN contains every latitude/day at this age; I has a legacy output shape.
+II(:,:,tnx) = sun;
 %figure(2); hold on;
 %plot(t(1:length(I)/length(day)),I(1:2:end),'r');
 %plot(t(1:length(I)/length(day)),I(2:2:end),'b');

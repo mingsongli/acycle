@@ -1,6 +1,7 @@
-function [f,p,theored,chi90,chi95,chi99,chi999]=redconfchi2(datax,nw,dt,pad,method)
+function [f,p,theored,chi90,chi95,chi99,chi999]=redconfchi2(datax,nw,dt,pad,method,singleTaperAtNwOne)
 % Calls for 
 %   rhoAR1
+% singleTaperAtNwOne: optional, use the first DPSS only at NW=1 (default false).
 %   
 % Doroth?e Husson, december 2012
 % Mingsong Li, 2017
@@ -11,17 +12,16 @@ function [f,p,theored,chi90,chi95,chi99,chi999]=redconfchi2(datax,nw,dt,pad,meth
 
 rho = rhoAR1(datax);
 fnyq = 1/(2*dt);
+K = 1;
 if method == 1  
     % periodogram method
     [p,f] = periodogram(datax,[],pad,1/dt);
     meanp = mean(p);
 elseif method == 2
-    % pmtm method
-    if nw == 1
-        [p,w]=pmtm(datax,nw,pad,'DropLastTaper',false);
-    else
-        [p,w] = pmtm(datax,nw,pad);
+    if nargin < 6
+        singleTaperAtNwOne = false;
     end
+    [p,w,K] = acycleMtmSpectrum(datax,nw,pad,singleTaperAtNwOne);
     f = w/(2*pi*dt);
     meanp = mean(p);
 else
@@ -35,11 +35,6 @@ Art=mean(theored);
 theored(1)=theoredun;
 theored=theored*(meanp/Art);
 
-if method == 2
-    K = acycleMtmTaperCount(nw);
-else
-    K = 1;
-end
 nw2 = 2*(K);
 % Chi-square inversed distribution
 chi90 = theored * chi2inv(0.90,nw2)/nw2;

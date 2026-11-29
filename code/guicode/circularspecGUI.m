@@ -70,11 +70,21 @@ classdef circularspecGUI < matlab.apps.AppBase
     end
 
     methods (Access = private)
-        function screenSize = getScreenSizePixels(~)
+        function screenSize = getScreenSizePixels(app)
             oldUnits = get(groot,'Units');
             set(groot,'Units','pixels');
             screenSize = get(groot,'ScreenSize');
+            monitors = get(groot,'MonitorPositions');
             set(groot,'Units',oldUnits);
+            if ~isempty(app.UIFigure) && isgraphics(app.UIFigure) && ~isempty(monitors)
+                pos = app.UIFigure.Position;
+                overlap = min(monitors(:,1:2)+monitors(:,3:4), pos(1:2)+pos(3:4)) ...
+                    - max(monitors(:,1:2), pos(1:2));
+                [area, idx] = max(prod(max(overlap,0),2));
+                if area > 0
+                    screenSize = monitors(idx,:);
+                end
+            end
         end
 
         function pos = normalizedToPixelPosition(app, normPos)
@@ -87,17 +97,34 @@ classdef circularspecGUI < matlab.apps.AppBase
                     normPos = normPos .* zoom(1:4);
                 end
             end
-            w = max(1100, normPos(3)*screen(3));
-            h = max(540, normPos(4)*screen(4));
-            x = screen(1) + normPos(1)*screen(3);
-            y = screen(2) + normPos(2)*screen(4);
-            x = min(max(x,screen(1)), screen(1)+screen(3)-w);
-            y = min(max(y,screen(2)), screen(2)+screen(4)-h);
-            pos = round([x y w h]);
+            margin = 32; % Leave room for the OS window title and screen edges.
+            room = max(1, screen(3:4)-2*margin);
+            sz = min(max([960 420], normPos(3:4).*screen(3:4)), room);
+            origin = screen(1:2)+margin;
+            xy = min(max(screen(1:2)+normPos(1:2).*screen(3:4), origin), origin+room-sz);
+            pos = round([xy sz]);
         end
 
-        function p = childPos(~, parentPos, rel)
-            p = round([rel(1)*parentPos(3), rel(2)*parentPos(4), rel(3)*parentPos(3), rel(4)*parentPos(4)]);
+        function openResultFigure(app, name, slot)
+            screen = app.getScreenSizePixels();
+            room = max(1, screen(3:4)-64);
+            sz = min([820 640], room);
+            offset = [0 0];
+            if slot ~= 0 % White noise shows both Monte Carlo and chi-square results.
+                gap = 16;
+                if room(1) >= 2*600+gap
+                    sz(1) = min(sz(1), floor((room(1)-gap)/2));
+                    offset = slot * [(sz(1)+gap)/2 0];
+                else
+                    % On a narrow screen, keep both title bars accessible.
+                    stagger = min(40, floor(min(room)/4));
+                    sz = min(sz, room-stagger);
+                    offset = slot * [stagger -stagger]/2;
+                end
+            end
+            xy = screen(1:2)+(screen(3:4)-sz)/2+offset;
+            figure('Name',name, 'NumberTitle','off', 'Color','white', ...
+                'WindowStyle','normal', 'Units','pixels', 'Position',round([xy sz]));
         end
 
         function txt = getLang(app, key, fallback)
@@ -112,46 +139,53 @@ classdef circularspecGUI < matlab.apps.AppBase
         end
 
         function applyLayout(app)
-            fr = [0 0 app.UIFigure.Position(3) app.UIFigure.Position(4)];
+            % Scroll instead of collapsing rows if the window is made very small.
+            w = max(760, app.UIFigure.Position(3));
+            h = max(320, app.UIFigure.Position(4));
+            titleHeight = 24; % Reserve the title/border of each titled container.
+            app.LabelData.Position = round([0.05*w h-38 0.10*w 24]);
+            app.LabelDataName.Position = round([0.15*w h-38 0.80*w 24]);
 
-            app.LabelData.Position = app.childPos(fr,[0.05 0.85 0.10 0.075]);
-            app.LabelDataName.Position = app.childPos(fr,[0.15 0.85 0.80 0.075]);
+            app.PanelTest.Position = round([0.05*w 156 0.90*w h-214]);
+            testWidth = app.PanelTest.Position(3);
+            testHeight = app.PanelTest.Position(4)-titleHeight;
+            infoY = max(6, round(0.24*testHeight)-14);
+            settingsY = max(infoY+34, round(0.68*testHeight)-14);
+            row = @(x, width) round([x*testWidth settingsY width*testWidth 28]);
+            app.GroupLinLog.Position = round([0.02*testWidth infoY 0.14*testWidth settingsY-infoY+28]);
+            app.RadioLinear.Position = [6 settingsY-infoY app.GroupLinLog.Position(3)-12 28];
+            app.RadioLog.Position = [6 0 app.GroupLinLog.Position(3)-12 28];
+            app.LabelMin.Position = row(0.18, 0.14);
+            app.EditMin.Position = row(0.32, 0.09);
+            app.LabelMax.Position = row(0.43, 0.14);
+            app.EditMax.Position = row(0.57, 0.10);
+            app.LabelSteps.Position = row(0.70, 0.15);
+            app.EditSteps.Position = row(0.86, 0.10);
+            app.LabelInfo.Position = round([0.18*testWidth infoY 0.78*testWidth 28]);
 
-            app.PanelTest.Position = app.childPos(fr,[0.05 0.365 0.90 0.46]);
-            app.GroupLinLog.Position = app.childPos(app.PanelTest.Position,[0.02 0.10 0.14 0.80]);
-            app.RadioLinear.Position = app.childPos(app.GroupLinLog.Position,[0.05 0.55 0.90 0.35]);
-            app.RadioLog.Position = app.childPos(app.GroupLinLog.Position,[0.05 0.08 0.90 0.35]);
+            app.PanelSliding.Position = round([0.05*w 20 0.60*w 124]);
+            optionsWidth = app.PanelSliding.Position(3);
+            app.LabelMonte.Position = round([0.025*optionsWidth 26 0.21*optionsWidth 28]);
+            app.EditMonte.Position = round([0.235*optionsWidth 26 0.145*optionsWidth 28]);
+            app.GroupDistance.Position = round([0.405*optionsWidth 8 0.28*optionsWidth 82]);
+            app.GroupNoise.Position = round([0.70*optionsWidth 8 0.28*optionsWidth 82]);
+            radioWidth = app.GroupDistance.Position(3)-16;
+            % Match the two rows without letting the noise buttons reach its title.
+            app.RadioRandom.Position = [8 33 radioWidth 22];
+            app.RadioFixed.Position = [8 7 radioWidth 22];
+            app.RadioWhite.Position = [8 33 radioWidth 22];
+            app.RadioRed.Position = [8 7 radioWidth 22];
 
-            app.LabelMin.Position = app.childPos(app.PanelTest.Position,[0.18 0.50 0.12 0.19]);
-            app.EditMin.Position = app.childPos(app.PanelTest.Position,[0.325 0.50 0.10 0.324]);
-            app.LabelMax.Position = app.childPos(app.PanelTest.Position,[0.45 0.50 0.12 0.19]);
-            app.EditMax.Position = app.childPos(app.PanelTest.Position,[0.60 0.50 0.10 0.324]);
-            app.LabelSteps.Position = app.childPos(app.PanelTest.Position,[0.72 0.50 0.13 0.19]);
-            app.EditSteps.Position = app.childPos(app.PanelTest.Position,[0.85 0.50 0.10 0.324]);
-
-            app.LabelInfo.Position = app.childPos(app.PanelTest.Position,[0.18 0.05 0.76 0.34]);
-
-            app.PanelSliding.Position = app.childPos(fr,[0.05 0.05 0.60 0.30]);
-            app.LabelMonte.Position = app.childPos(app.PanelSliding.Position,[0.015 0.376 0.20 0.35]);
-            app.EditMonte.Position = app.childPos(app.PanelSliding.Position,[0.22 0.376 0.16 0.40]);
-
-            app.GroupDistance.Position = app.childPos(app.PanelSliding.Position,[0.39 0.02 0.28 0.96]);
-            app.RadioRandom.Position = app.childPos(app.GroupDistance.Position,[0.05 0.58 0.90 0.40]);
-            app.RadioFixed.Position = app.childPos(app.GroupDistance.Position,[0.05 0.10 0.90 0.40]);
-
-            app.GroupNoise.Position = app.childPos(app.PanelSliding.Position,[0.68 0.02 0.30 0.96]);
-            app.RadioWhite.Position = app.childPos(app.GroupNoise.Position,[0.15 0.50 0.82 0.45]);
-            app.RadioRed.Position = app.childPos(app.GroupNoise.Position,[0.15 0.05 0.82 0.45]);
-
-            app.CheckSave.Position = app.childPos(fr,[0.66 0.16 0.15 0.14]);
-            app.CheckFlipX.Position = app.childPos(fr,[0.66 0.06 0.15 0.14]);
-            app.ButtonOK.Position = app.childPos(fr,[0.83 0.055 0.12 0.23]);
+            app.CheckSave.Position = round([0.67*w 79 0.15*w 26]);
+            app.CheckFlipX.Position = round([0.67*w 44 0.15*w 26]);
+            app.ButtonOK.Position = round([0.83*w 55 0.12*w 40]);
         end
 
         function createComponents(app)
             app.UIFigure = uifigure('Name','Acycle: Circular spectral analysis', ...
                 'Color',app.UIColorBg, ...
                 'Resize','on', ...
+                'Scrollable','on', ...
                 'Position', app.normalizedToPixelPosition([0.2,0.3,0.45,0.28]));
             app.UIFigure.AutoResizeChildren = 'off';
             app.UIFigure.SizeChangedFcn = @(~,~)app.applyLayout();
@@ -162,10 +196,11 @@ classdef circularspecGUI < matlab.apps.AppBase
                 'FontSize',app.UIFontSize+1,'BackgroundColor',app.UIColorBg);
 
             app.PanelTest = uipanel(app.UIFigure,'Title','Test period', ...
-                'FontSize',app.UIFontSize+1,'FontWeight','bold','BackgroundColor',app.UIColorBg);
+                'FontSize',app.UIFontSize+1,'FontWeight','bold','BackgroundColor',app.UIColorBg, ...
+                'AutoResizeChildren','off');
 
             app.GroupLinLog = uibuttongroup(app.PanelTest,'Title','', ...
-                'BorderType','none','BackgroundColor',app.UIColorBg, ...
+                'BorderType','none','BackgroundColor',app.UIColorBg,'AutoResizeChildren','off', ...
                 'SelectionChangedFcn',@(~,~)app.onLinLogChanged());
             app.RadioLinear = uiradiobutton(app.GroupLinLog,'Text','Linear', ...
                 'FontSize',app.UIFontSize+1,'Value',true);
@@ -195,7 +230,8 @@ classdef circularspecGUI < matlab.apps.AppBase
 
             app.PanelSliding = uipanel(app.UIFigure,'Title','Sliding Window', ...
                 'FontSize',app.UIFontSize+1,'FontWeight','bold', ...
-                'ForegroundColor',app.UIColorBlue,'BackgroundColor',app.UIColorBg);
+                'ForegroundColor',app.UIColorBlue,'BackgroundColor',app.UIColorBg, ...
+                'AutoResizeChildren','off');
 
             app.LabelMonte = uilabel(app.PanelSliding,'Text','Monte Carlo #', ...
                 'FontSize',app.UIFontSize+1,'FontColor',app.UIColorBlue,'BackgroundColor',app.UIColorBg);
@@ -203,7 +239,7 @@ classdef circularspecGUI < matlab.apps.AppBase
                 'FontSize',app.UIFontSize+1,'FontColor',app.UIColorBlue,'BackgroundColor',[1 1 1]);
 
             app.GroupDistance = uibuttongroup(app.PanelSliding,'Title','', ...
-                'BorderType','none','BackgroundColor',app.UIColorBg, ...
+                'BorderType','none','BackgroundColor',app.UIColorBg,'AutoResizeChildren','off', ...
                 'SelectionChangedFcn',@(~,~)app.onDistanceModelChanged());
             app.RadioRandom = uiradiobutton(app.GroupDistance,'Text','Random distance', ...
                 'FontSize',app.UIFontSize+1,'Value',false);
@@ -212,7 +248,7 @@ classdef circularspecGUI < matlab.apps.AppBase
 
             app.GroupNoise = uibuttongroup(app.PanelSliding,'Title','Noise Model', ...
                 'FontSize',app.UIFontSize+1,'FontWeight','bold', ...
-                'BackgroundColor',app.UIColorBg,'Visible','off');
+                'BackgroundColor',app.UIColorBg,'Visible','off','AutoResizeChildren','off');
             app.RadioWhite = uiradiobutton(app.GroupNoise,'Text','White', ...
                 'FontSize',app.UIFontSize+1,'Value',true);
             app.RadioRed = uiradiobutton(app.GroupNoise,'Text','Red', ...
@@ -287,11 +323,22 @@ classdef circularspecGUI < matlab.apps.AppBase
                 app.dat = app.dat(:,1);
             end
 
-            datx = app.dat(:,1);
-            datx = sort(datx);
-            diffx = diff(datx);
+            if numel(app.dat) < 2 || ~isreal(app.dat) || any(~isfinite(app.dat))
+                app.ButtonOK.Enable = 'off';
+                errordlg('Use at least two finite, real event coordinates.','Circular Spectral Analysis');
+                return
+            end
+            % Fixed-distance surrogates permute the positive gaps of this
+            % same sorted sequence, never the signed gaps of file order.
+            app.dat = sort(app.dat(:));
+            diffx = diff(app.dat);
+            if any(diffx <= 0)
+                app.ButtonOK.Enable = 'off';
+                errordlg('Event coordinates must be distinct.','Circular Spectral Analysis');
+                return
+            end
             app.dt = min(diffx)/2;
-            app.fh = (max(datx)-min(datx))/2;
+            app.fh = (app.dat(end)-app.dat(1))/2;
             app.sedmin = app.dt;
             app.sedmax = app.fh;
             app.numsed = 100;
@@ -418,6 +465,10 @@ classdef circularspecGUI < matlab.apps.AppBase
             p2 = app.sedmax;
             pn = app.numsed;
             mcn = str2double(app.EditMonte.Value);
+            if ~isfinite(p1) || ~isfinite(p2) || p1 <= 0 || p1 >= p2 || pn < 2
+                errordlg('Set a positive minimum below the maximum and use at least two period steps.','Circular Spectral Analysis');
+                return
+            end
 
             savedata = app.CheckSave.Value;
             flipx = app.CheckFlipX.Value;
@@ -438,6 +489,10 @@ classdef circularspecGUI < matlab.apps.AppBase
                         return
                     end
                     smoothwin = str2double(answer{1});
+                    if ~isfinite(smoothwin) || smoothwin <= 0 || smoothwin > 1 || round(smoothwin*pn) < 1
+                        errordlg('Enter a smoothing fraction that covers at least one period step, up to 1.','Circular Spectral Analysis');
+                        return
+                    end
                     nw = 2;
                     rho = 0.5;
                     linlog = app.linLog;
@@ -447,13 +502,17 @@ classdef circularspecGUI < matlab.apps.AppBase
             end
 
             data = app.dat;
-            RR = zeros(mcn,pn);
             plotn = 0;
 
             if clmodel < 3
+                if ~isfinite(mcn) || mcn < 1 || mcn ~= fix(mcn)
+                    errordlg('Enter a positive integer for Monte Carlo #.','Circular Spectral Analysis');
+                    return
+                end
+                RR = zeros(mcn,pn);
                 if clmodel == 1
+                    t2 = diff(data);
                     for i = 1:mcn
-                        t2 = diff(data);
                         tn3 = randperm(length(t2));
                         tn4 = [0; cumsum(t2(tn3))];
                         [~,Ri,~] = circularspec(tn4,p1,p2,pn,app.linLog,plotn);
@@ -486,9 +545,7 @@ classdef circularspecGUI < matlab.apps.AppBase
                     chi95 = theowhite * chi2inv(0.95,nw2)/nw2;
                     chi99 = theowhite * chi2inv(0.99,nw2)/nw2;
                     chi999 = theowhite * chi2inv(0.999,nw2)/nw2;
-                    chi2norm = R./theowhite';
-                    chi2normnw2 = chi2norm' * nw2;
-                    pll = chi2cdf(chi2normnw2,nw2);
+                    pll = chi2cdf((R(:)./theowhite(:))*nw2,nw2);
                     Y1 = [theowhite',chi90',chi95',chi99',chi999'];
                 end
             else
@@ -519,7 +576,7 @@ classdef circularspecGUI < matlab.apps.AppBase
             end
 
             if clmodel < 3
-                figure; set(gcf,'Color','white');
+                app.openResultFigure('CSA: Monte Carlo', -(clmodel == 2));
                 subplot(2,1,1); hold on;
                 plot(P,Y(4,:),'g-','LineWidth',1);
                 plot(P,Y(3,:),'r-','LineWidth',3);
@@ -546,7 +603,7 @@ classdef circularspecGUI < matlab.apps.AppBase
                 if flipx, set(gca,'XDir','reverse'); end
 
                 if clmodel == 2
-                    figure; set(gcf,'Color','white');
+                    app.openResultFigure('CSA: White noise (chi-square)', 1);
                     subplot(2,1,1); hold on;
                     plot(P,chi99,'g-','LineWidth',1);
                     plot(P,chi95,'r-','LineWidth',3);
@@ -569,7 +626,7 @@ classdef circularspecGUI < matlab.apps.AppBase
                     if flipx, set(gca,'XDir','reverse'); end
                 end
             else
-                figure; set(gcf,'Color','white');
+                app.openResultFigure('CSA: Robust AR(1)', 0);
                 subplot(2,1,1); hold on;
                 semilogy(P,chi999,'g--','LineWidth',1);
                 semilogy(P,chi99,'b-.');
@@ -606,8 +663,10 @@ classdef circularspecGUI < matlab.apps.AppBase
                     if clmodel == 1
                         name1 = [app.filename,'-CSA-fixed','.txt'];
                     else
-                        name1 = [app.filename,'-CSA-random-theoreticwhite','.txt'];
-                        name2 = [app.filename,'-CSA-random-MonteCarlo','.txt'];
+                        % Use unambiguous new names rather than silently
+                        % swapping the data under the old, inverted labels.
+                        name1 = [app.filename,'-CSA-random-MonteCarlo-percentiles.txt'];
+                        name2 = [app.filename,'-CSA-random-theoretical-white-chi2.txt'];
                     end
                     CDac_pwd;
                     dlmwrite(name1, xx, 'delimiter', ' ', 'precision', 9);

@@ -1,12 +1,11 @@
-function [rhoM, s0M,redconfAR1,redconfML96]=redconfML(x,dt,nw,nfft,linlog,smoothwin,fmax,plotn,fitFmax)
+function [rhoM, s0M,redconfAR1,redconfML96]=redconfML(x,dt,nw,nfft,linlog,smoothwin,fmax,plotn,fitFmax,singleTaperAtNwOne)
 %
 % Robust Estimation of Background Noise and Signal Detection
 %INPUT
 % x:        1 column evenly spaced dataset. Value only.
 % dt:       Sampling rate
-% nw:       time-halfbandwidth product. The confidence-level degrees of
-%           freedom use the actual number of Slepian tapers retained by
-%           PMTM.
+% nw:       time-halfbandwidth product. The nominal confidence-level degrees
+%           of freedom are twice the number of Slepian tapers used.
 % nfft:     uses nfft points in the DFT.  
 %           If nfft is greater than the signal length, x is zero-padded to length nfft. 
 %           If nfft is less than the signal length, the signal is wrapped modulo nfft.
@@ -21,6 +20,7 @@ function [rhoM, s0M,redconfAR1,redconfML96]=redconfML(x,dt,nw,nfft,linlog,smooth
 %          selects fit ordinates only: the AR(1) transfer function and all
 %          returned spectra retain the physical Nyquist frequency and the
 %          complete one-sided frequency grid.
+% singleTaperAtNwOne: optional, use the first DPSS only at NW=1 (default false).
 %
 %OUTPUT
 % rhoM:     Robust AR1 coefficient 
@@ -111,11 +111,10 @@ else
     end
 end
 % Multi-taper method power spectrum
-if nw == 1
-    [pxx,f] = pmtm(x,nw,nfft,'DropLastTaper',false);
-else
-    [pxx,f] = pmtm(x,nw,nfft);
+if nargin < 10
+    singleTaperAtNwOne = false;
 end
+[pxx,f,K] = acycleMtmSpectrum(x,nw,nfft,singleTaperAtNwOne);
 
 % true frequencies
 ft = f/pi*physicalNyquist;
@@ -124,7 +123,13 @@ ft0 = ft;
 %
 % FITFMAX selects only the reliable ordinates used to estimate rho and S0.
 % Keep the complete grid for the displayed/saved median and backgrounds.
-fitMask = ft0 <= fitFmax;
+if fitFmax == physicalNyquist
+    % The one-sided grid already ends at or below Nyquist; retain its
+    % last ordinate even if the angular conversion rounds up by one ULP.
+    fitMask = true(size(ft0));
+else
+    fitMask = ft0 <= fitFmax;
+end
 ftFit = ft0(fitMask);
 pxxFit = pxx0(fitMask);
 % median-smoothing data numbers
@@ -168,24 +173,24 @@ try
         v1 = [s0,rho];
         x = lsqcurvefit(funrobust,v1,ftFit,log10(pxxsmooth));
     end
-    rhoM = x(2);
-    s0M = x(1);
+    [rhoM,s0M] = stationaryParameters(x(2),x(1));
+    % Evaluate the same spectrum using its stationary representation.
+    theored1 = ar1Background(rhoM,s0M,ft0,physicalNyquist);
+    if any(~isfinite(theored1) | theored1 <= 0)
+        error('Acycle:RedconfML:InvalidFittedBackground', ...
+            'The curve fit did not produce a finite positive AR(1) background.');
+    end
     disp('>>  MTM rho and S0 estimation: curve fitting method')
     % % % % % % % % % % % % % % % % % %
 catch
     % Alternatively, acycle will use a naive grid search method.
     [rhoM, s0M] = minirhos0( ...
         s0,physicalNyquist,ftFit,pxxsmooth,linlog);
+    [rhoM,s0M] = stationaryParameters(rhoM,s0M);
+    theored1 = ar1Background(rhoM,s0M,ft0,physicalNyquist);
     disp('>>  MTM rho and S0 estimation: grid search method')
 end
-%
-% minimize rho only!
-%[rhoM, s0M] = minirho(s0,fn,ft,pxxsmooth,linlog);
-% median-smoothing reshape significance level
-theored1 = s0M * (1-rhoM^2)./(1-(2.*rhoM.* ...
-    cos(pi.*ft0./physicalNyquist))+rhoM^2);
 
-K = acycleMtmTaperCount(nw);
 nw2 = 2*(K);
 % Chi-square inversed distribution
 chi90 = theored1 * chi2inv(0.90,nw2)/nw2;
@@ -216,3 +221,24 @@ end
 % data for output
 redconfAR1 = [ft0,pxx0,pxxsmooth0,theored0];
 redconfML96 = [ft0,pxx0,theored1,chi90,chi95,chi99,chi999];
+end
+
+function [rho,s0] = stationaryParameters(rho,s0)
+if ~(isreal(rho) && isscalar(rho) && isfinite(rho) && ...
+        isreal(s0) && isscalar(s0) && isfinite(s0))
+    error('Acycle:RedconfML:InvalidFit','AR(1) fit parameters must be finite and real.');
+end
+if abs(rho) > 1 && s0 < 0
+    rho = 1/rho;
+    s0 = -s0;
+end
+if abs(rho) >= 1 || s0 <= 0
+    error('Acycle:RedconfML:InvalidFit', ...
+        'AR(1) fit requires abs(rho) < 1 and S0 > 0.');
+end
+end
+
+function background = ar1Background(rho,s0,frequency,nyquist)
+background = s0 * (1-rho^2)./(1-(2.*rho.* ...
+    cos(pi.*frequency./nyquist))+rho^2);
+end

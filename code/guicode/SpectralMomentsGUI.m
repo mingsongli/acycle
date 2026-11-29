@@ -271,17 +271,8 @@ classdef SpectralMomentsGUI < matlab.apps.AppBase
                     legacySmoothModel = 'rloess';
             end
 
-            useReviewedCore = app.sedrate == 0 && ...
-                (app.padedge == 0 || app.padtype == 1);
-            hwarn = [];
-            if ~useReviewedCore
-                hwarn = warndlg( ...
-                    'Please wait, this may take a couple of minutes ...', ...
-                    'Warning: Spectral Moments: slow process');
-            end
-
-            if app.sedrate == 0
-                if useReviewedCore
+            try
+                if app.padedge == 0 || app.padtype == 1
                     if app.padedge == 1
                         edgePadding = 'zero';
                     else
@@ -297,45 +288,66 @@ classdef SpectralMomentsGUI < matlab.apps.AppBase
                     uf = moments(:,2);
                     Bw = moments(:,3);
                 else
-                    % Mirror/mean/random padding remains on the legacy
-                    % path. Rebuild it from the unpadded input with the
-                    % current window and explicitly disable the core's
-                    % historical default padding, so the edge is applied
-                    % exactly once.
+                    % Apply the three legacy edge treatments exactly once,
+                    % independent of whether a rate trend is requested.
                     data = zeropad2( ...
                         app.datbackup,requestedWindow,app.padtype);
                     [depth, uf, Bw] = spectralmoments( ...
                         data,requestedWindow,requestedStep, ...
                         paddingFactor,0,'poly',0);
                 end
+                if app.sedrate ~= 0
+                    if ~isfinite(meanSedimentationRate) || meanSedimentationRate <= 0
+                        error('Acycle:SpectralMomentsGUI:InvalidMeanRate', ...
+                            'Mean sedimentation rate must be finite and positive.');
+                    end
+                    if numel(Bw) < 3
+                        Bwtrend = Bw;
+                    elseif strcmp(legacySmoothModel,'poly')
+                        frame = min(numel(Bw),max(3,round(requestedWindow/median(diff(depth)))));
+                        [~,Bwtrend] = DetrendSignalPP(Bw,frame,1/median(diff(depth)),2);
+                        % Hann weights at the record ends are zero.
+                        Bwtrend = fillmissing(Bwtrend,'nearest');
+                    else
+                        span = min(1,requestedWindow/(depth(end)-depth(1)));
+                        Bwtrend = smooth(depth,Bw,span,legacySmoothModel);
+                    end
+                    if any(~isfinite(Bwtrend) | Bwtrend <= 0) || ~isfinite(Bw(1)) || Bw(1) <= 0
+                        error('Acycle:SpectralMomentsGUI:InvalidBandwidth', ...
+                            'A sedimentation rate cannot be estimated from a nonpositive or nonfinite bandwidth trend.');
+                    end
+                    sr = meanSedimentationRate * Bw(1) ./ Bwtrend;
+                    sr = sr - mean(sr) + meanSedimentationRate;
+                    if any(~isfinite(sr) | sr <= 0)
+                        error('Acycle:SpectralMomentsGUI:InvalidRate', ...
+                            'The bandwidth trend implies a nonpositive or nonfinite sedimentation rate.');
+                    end
+                end
+            catch ME
+                uialert(app.UIFigure,ME.message,'Spectral Moments');
+                return
+            end
+            frequencyLabel = ['Frequency (cycles/',app.unit,')'];
+            CDac_pwd;
+            dirCleanup = onCleanup(@()cd(pre_dirML)); %#ok<NASGU>
+            if app.sedrate == 0
                 figure;
                 set(gcf, 'color', 'w');
                 plot(depth, uf, 'r-', depth, Bw, 'b-.');
-                xlabel(app.unit); ylabel('Frequency (cycles/m)'); legend('\mu_f', 'B');
+                xlabel(app.unit); ylabel(frequencyLabel); legend('\mu_f', 'B');
 
                 name1 = [app.dat_name, ...
                     '-SpecMoments-depth-uf-bw-win', ...
                     num2str(requestedWindow),'.txt'];
-                CDac_pwd;
                 app.writeNumericMatrix(name1,[depth,uf,Bw]);
-                app.refreshMainListbox();
-                cd(pre_dirML);
             else
-                data = app.datbackup;
-                if app.padedge == 1
-                    data = zeropad2( ...
-                        app.datbackup,requestedWindow,app.padtype);
-                end
-                [depth, uf, Bw, Bwtrend, sr] = spectralmoments( ...
-                    data,requestedWindow,requestedStep,paddingFactor, ...
-                    meanSedimentationRate,legacySmoothModel,0);
                 figure;
                 set(gcf, 'color', 'w');
                 plot(depth, uf, 'r-', depth, Bw, 'b-.', depth, Bwtrend, 'g');
-                xlabel(app.unit); ylabel('Frequency (cycles/m)'); legend('\mu_f', 'B', 'B trend');
+                xlabel(app.unit); ylabel(frequencyLabel); legend('\mu_f', 'B', 'B trend');
                 figure;
                 set(gcf, 'color', 'w');
-                plot(depth, sr); xlabel('Depth (m)'); ylabel('Sed. rate (cm/kyr)');
+                plot(depth, sr); xlabel(['Depth (',app.unit,')']); ylabel('Sed. rate (cm/kyr)');
 
                 name1 = [app.dat_name, ...
                     '-SpecMoments-depth-uf-Bw-Btrend-win', ...
@@ -344,18 +356,10 @@ classdef SpectralMomentsGUI < matlab.apps.AppBase
                     '-SpecMoments-sedrate-win', ...
                     num2str(requestedWindow),legacySmoothModel, ...
                     '-SR',num2str(meanSedimentationRate),'.txt'];
-                CDac_pwd;
                 app.writeNumericMatrix(name1,[depth,uf,Bw,Bwtrend]);
                 app.writeNumericMatrix(name2,[depth,sr]);
-                app.refreshMainListbox();
-                cd(pre_dirML);
             end
-            try
-                if ~isempty(hwarn) && isgraphics(hwarn)
-                    close(hwarn);
-                end
-            catch
-            end
+            app.refreshMainListbox();
         end
 
         function refreshMainListbox(app)
